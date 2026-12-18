@@ -1,0 +1,2594 @@
+﻿<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Demo Speaking Club — Member Portal</title>
+<style>
+  :root {
+    --navy: #0f2b46;
+    --navy-hover: #173c61;
+    --burgundy: #7a2433;
+    --gold: #c89b3c;
+    --gold-soft: #fbf5e6;
+    --bg: #f5f7fa;
+    --surface: #ffffff;
+    --surface-subtle: #f8fafc;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --text: #0f172a;
+    --text-secondary: #475569;
+    --muted: #64748b;
+    --ok: #15803d;
+    --ok-bg: #ecfdf5;
+    --err: #b91c1c;
+    --err-bg: #fef2f2;
+    --warn: #b45309;
+    --header-h: 60px;
+    --menu-w: 256px;
+    --radius: 10px;
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: "Inter", "Segoe UI", "PingFang TC", "Microsoft JhengHei", -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ==================== HEADER ==================== */
+  header.app-header {
+    height: var(--header-h);
+    flex-shrink: 0;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: relative;
+    z-index: 40;
+    box-shadow: var(--shadow-sm);
+  }
+  .header-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .menu-toggle-btn {
+    width: 38px; height: 38px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--navy);
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; flex-shrink: 0; transition: background 0.15s, border-color 0.15s;
+  }
+  .menu-toggle-btn:hover { background: var(--surface-subtle); border-color: var(--border-strong); }
+  .brand-mark {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: linear-gradient(135deg, var(--navy), var(--burgundy));
+    color: var(--gold); display: inline-flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 13px; letter-spacing: 0.5px; flex-shrink: 0;
+  }
+  .site-title {
+    font-size: 16px; font-weight: 700; color: var(--navy);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .header-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+
+  .demo-role-box {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--gold-soft); border: 1px solid #ead6a6;
+    border-radius: 8px; padding: 3px 8px;
+  }
+  .demo-badge { font-size: 10px; font-weight: 800; letter-spacing: 0.6px; color: #855c10; }
+  .demo-role-box select {
+    border: none; background: transparent; font-size: 12.5px; font-weight: 600;
+    color: var(--navy); padding: 2px 4px; cursor: pointer; outline: none;
+  }
+
+  .lang-btn {
+    height: 36px; padding: 0 11px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    font-size: 12.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;
+    cursor: pointer; transition: background 0.15s, border-color 0.15s;
+  }
+  .lang-btn:hover { background: var(--surface-subtle); border-color: var(--border-strong); }
+
+  .user-menu-wrap { position: relative; }
+  .user-capsule {
+    height: 36px; padding: 0 10px 0 6px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--surface);
+    display: inline-flex; align-items: center; gap: 8px;
+    cursor: pointer; transition: background 0.15s, border-color 0.15s;
+  }
+  .user-capsule:hover { background: var(--surface-subtle); border-color: var(--border-strong); }
+  .user-avatar {
+    width: 24px; height: 24px; border-radius: 50%; background: var(--navy); color: #fff;
+    font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .user-meta { display: flex; align-items: center; gap: 6px; }
+  .user-name { font-size: 12.5px; font-weight: 600; color: var(--text); }
+  .role-chip { font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: #e2e8f0; color: var(--navy); }
+  .role-chip.admin { background: #fce7f3; color: #9d174d; }
+  .role-chip.editor { background: #dbeafe; color: #1d4ed8; }
+  .role-chip.member { background: #dcfce7; color: #166534; }
+  .ro-dot { width: 8px; height: 8px; border-radius: 50%; background: #16a34a; }
+  .ro-dot.readonly { background: #d97706; }
+
+  .user-popover {
+    position: absolute; right: 0; top: calc(100% + 8px); width: 260px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; box-shadow: var(--shadow-md); padding: 12px; z-index: 60;
+  }
+  .popover-head { padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--border); }
+  .popover-head .u-email { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .popover-item {
+    width: 100%; border: none; background: transparent; padding: 8px 10px; border-radius: 8px;
+    font-size: 13px; font-weight: 500; color: var(--text);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    cursor: pointer; text-align: left;
+  }
+  .popover-item:hover { background: var(--surface-subtle); }
+
+  /* ==================== MAIN & 2-LEVEL MENU (App-Shell Internal Scroll) ==================== */
+  main.app-main {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    position: relative;
+  }
+  .menu-backdrop { display: none; position: absolute; inset: 0; background: rgba(15, 23, 42, 0.35); z-index: 30; }
+  .menu-backdrop.open { display: block; }
+
+  aside.menu-pane {
+    width: var(--menu-w);
+    height: 100%;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    transition: width 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
+    overflow: hidden;
+  }
+  aside.menu-pane.collapsed { width: 0; border-right-color: transparent; opacity: 0; pointer-events: none; }
+  .menu-scroll {
+    width: var(--menu-w);
+    flex: 1;
+    min-height: 0;
+    padding: 14px 12px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow-y: auto;
+  }
+
+  /* 1st-level item & group button */
+  .menu-item-btn, .menu-group-btn {
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.15s, color 0.15s;
+  }
+  .menu-item-btn:hover, .menu-group-btn:hover { background: var(--surface-subtle); color: var(--navy); }
+  .menu-item-btn.active { background: #eef4fa; color: var(--navy); font-weight: 700; }
+  .menu-item-btn svg, .menu-group-btn svg { flex-shrink: 0; opacity: 0.8; }
+  .menu-item-btn.active svg { color: var(--burgundy); opacity: 1; }
+  .menu-group-btn.has-active { color: var(--navy); }
+  .menu-chevron { margin-left: auto; transition: transform 0.18s ease; opacity: 0.6; }
+  .menu-group-wrap.open .menu-chevron { transform: rotate(90deg); }
+
+  /* 2nd-level children list */
+  .menu-sublist {
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    margin: 2px 0 4px 18px;
+    padding-left: 12px;
+    border-left: 1.5px solid var(--border);
+  }
+  .menu-group-wrap.open .menu-sublist { display: flex; }
+  .menu-sub-btn {
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 7px 10px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.15s, color 0.15s;
+  }
+  .menu-sub-btn:hover { background: var(--surface-subtle); color: var(--navy); }
+  .menu-sub-btn.active { background: #eef4fa; color: var(--navy); font-weight: 700; }
+
+  /* Workspace (scrolls independently inside main) */
+  section.workspace {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 24px 28px 36px;
+  }
+  section.workspace > * {
+    max-width: 1280px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .page-head {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 12px; margin-bottom: 18px;
+  }
+  .page-head h1 { font-size: 20px; font-weight: 800; color: var(--navy); }
+  .page-head .page-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+  #toast {
+    display: none; margin-bottom: 16px; padding: 11px 16px; border-radius: 10px;
+    font-size: 13px; font-weight: 600; border: 1px solid transparent;
+  }
+  #toast.ok { display: block; background: var(--ok-bg); color: var(--ok); border-color: #bbf7d0; }
+  #toast.err { display: block; background: var(--err-bg); color: var(--err); border-color: #fecaca; }
+
+  /* ==================== FOOTER (Always visible at bottom) ==================== */
+  footer.app-footer {
+    flex-shrink: 0;
+    position: relative;
+    z-index: 40;
+    background: var(--surface); border-top: 1px solid var(--border); padding: 12px 24px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px 16px; font-size: 12.5px; color: var(--muted);
+    box-shadow: 0 -1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .footer-powered { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--text-secondary); }
+  .footer-powered code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+    background: #eef4fa; color: var(--navy); padding: 2px 7px; border-radius: 6px;
+  }
+
+  /* ==================== COMPONENTS ==================== */
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 18px; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px 20px; margin-bottom: 16px; box-shadow: var(--shadow-sm);
+  }
+  .card-head {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+  }
+  .card-head h2 { font-size: 15px; font-weight: 700; color: var(--navy); display: flex; align-items: center; gap: 8px; }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--navy);
+    border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow-sm);
+  }
+  .stat-card .label { font-size: 12px; color: var(--muted); }
+  .stat-card .value { font-size: 20px; font-weight: 800; color: var(--navy); margin-top: 4px; }
+
+  .hero-banner {
+    background: linear-gradient(135deg, var(--navy) 0%, #163b5e 65%, var(--burgundy) 100%);
+    color: #fff; border-radius: 12px; padding: 22px 24px; margin-bottom: 18px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .hero-banner h2 { font-size: 19px; font-weight: 800; }
+  .hero-banner p { font-size: 13px; color: #dbe7f3; margin-top: 4px; max-width: 640px; }
+
+  .btn {
+    border: none; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+  }
+  .btn:hover { opacity: 0.92; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary { background: var(--navy); color: #fff; }
+  .btn-accent { background: var(--burgundy); color: #fff; }
+  .btn-gold { background: var(--gold); color: #1e293b; }
+  .btn-outline { background: var(--surface); color: var(--navy); border: 1px solid var(--border-strong); }
+  .btn-outline:hover { background: var(--surface-subtle); }
+  .btn-danger { background: #dc2626; color: #fff; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+  select, input[type="text"], input[type="search"], input[type="date"], input[type="time"], textarea {
+    font-family: inherit; font-size: 13px; padding: 7px 10px;
+    border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); color: var(--text);
+  }
+  select:focus, input:focus, textarea:focus { outline: 2px solid rgba(15, 43, 70, 0.18); border-color: var(--navy); }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+  .form-actions { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .table-wrap { overflow-x: auto; }
+  table.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.data-table th {
+    background: var(--surface-subtle); color: var(--text-secondary); font-weight: 700; font-size: 12px;
+    text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); white-space: nowrap;
+  }
+  table.data-table td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  table.data-table tbody tr:hover { background: #fafcff; }
+  .tag {
+    display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px;
+    border-radius: 999px; background: #eef2f6; color: #334155; margin: 1px 4px 1px 0;
+  }
+  .tag-active { background: #dcfce7; color: #166534; }
+  .tag-draft { background: #fef3c7; color: #92400e; }
+  .tag-pub { background: #dbeafe; color: #1e40af; }
+  .tag-next { background: #0f2b46; color: #f1d479; }
+  .tag-done { background: #e2e8f0; color: #475569; }
+  .tag-vault { background: #fce7f3; color: #9d174d; }
+
+  tr.clickable-row { cursor: pointer; transition: background 0.12s; }
+  tr.clickable-row:hover { background: #eef5fc !important; }
+  .modal-box.modal-lg { max-width: 1080px; height: 88vh; }
+  .meeting-meta-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 10px; background: var(--surface-subtle); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-size: 13px;
+  }
+  .meeting-meta-grid .m-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+  .meeting-meta-grid .m-val { font-weight: 600; color: var(--navy); margin-top: 2px; }
+  .schedule-summary-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; background: #eef4fa; border: 1px solid #d4e3f2; border-radius: 8px;
+    padding: 10px 14px; margin-bottom: 12px; font-size: 13px; color: var(--navy);
+  }
+  .edit-tab-bar {
+    display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 12px;
+    margin-bottom: 16px; border-bottom: 1px solid var(--border);
+  }
+  .edit-tab-btn {
+    border: 1px solid var(--border); background: var(--surface-subtle); color: var(--text-secondary);
+    padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .edit-tab-btn:hover { border-color: var(--navy); color: var(--navy); }
+  .edit-tab-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .avatar-upload-row { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-bottom: 16px; }
+  .avatar-preview-circle {
+    width: 80px; height: 80px; border-radius: 14px; overflow: hidden;
+    border: 2px solid var(--border-strong); background: var(--surface-subtle);
+    display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 800; color: var(--navy); flex-shrink: 0;
+  }
+  .avatar-preview-circle img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .avatar-mini { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; vertical-align: middle; margin-right: 6px; border: 1px solid var(--border); }
+  .layout-card {
+    border: 1.5px solid var(--border); border-radius: 10px; padding: 14px 16px;
+    background: var(--surface); display: flex; flex-direction: column; gap: 8px;
+  }
+  .layout-card.selected { border-color: var(--navy); background: #f4f8fc; }
+  .check-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin: 10px 0; }
+  .check-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); cursor: pointer; }
+  .leave-chip { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+
+  .subtabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .subtab {
+    border: 1px solid var(--border); background: var(--surface-subtle); color: var(--text-secondary);
+    padding: 6px 13px; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  }
+  .subtab.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+  /* Markdown Prose */
+  .md-prose { font-size: 13.5px; color: var(--text); line-height: 1.7; }
+  .md-prose h1, .md-prose h2, .md-prose h3 { color: var(--navy); margin: 10px 0 6px; font-weight: 700; }
+  .md-prose h3 { font-size: 15px; }
+  .md-prose p { margin-bottom: 8px; }
+  .md-prose ul, .md-prose ol { padding-left: 20px; margin: 6px 0 10px; }
+  .md-prose li { margin-bottom: 4px; }
+  .md-prose blockquote {
+    border-left: 3px solid var(--gold); background: var(--gold-soft); padding: 8px 12px;
+    border-radius: 0 8px 8px 0; color: var(--text-secondary); margin: 8px 0; font-size: 13px;
+  }
+  .md-prose code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+    background: #eef2f6; padding: 1px 5px; border-radius: 4px; color: var(--navy);
+  }
+  .md-prose pre { background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 8px; overflow-x: auto; margin: 8px 0; }
+  .md-prose pre code { background: transparent; color: inherit; padding: 0; }
+  .md-prose a { color: var(--navy); text-decoration: underline; }
+
+  /* Markdown Modal */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5);
+    display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 80;
+  }
+  .modal-box {
+    background: var(--surface); border-radius: 14px; width: 100%; max-width: 960px; max-height: 90vh;
+    display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25); overflow: hidden;
+  }
+  .modal-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .modal-body { padding: 16px 20px; overflow-y: auto; flex: 1; }
+  .modal-footer { padding: 12px 20px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; background: var(--surface-subtle); }
+  .md-editor-split { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+  .md-editor-split textarea { width: 100%; min-height: 300px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; line-height: 1.6; resize: vertical; }
+  .md-preview-pane { border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; background: var(--surface-subtle); min-height: 300px; max-height: 440px; overflow-y: auto; }
+
+  iframe.preview-frame { width: 100%; height: 720px; border: 1px solid var(--border); border-radius: 8px; background: #e9eef3; }
+  pre.code-box { background: #0f172a; color: #e2e8f0; padding: 14px; border-radius: 8px; font-size: 12.5px; line-height: 1.55; overflow: auto; max-height: 480px; white-space: pre-wrap; }
+
+  .pathway-card { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: var(--surface); }
+  .pw-code { font-size: 11px; font-weight: 800; color: var(--burgundy); letter-spacing: 0.5px; }
+  .pw-zh { font-size: 14px; font-weight: 700; color: var(--navy); margin-top: 2px; }
+  .pw-en { font-size: 12px; color: var(--muted); }
+  .signal-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+  .dot-g { background: #16a34a; } .dot-y { background: #eab308; } .dot-r { background: #dc2626; }
+
+  .block-row-card { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; background: #fafbfd; }
+  .block-row-card.is-sp { border-left: 4px solid var(--navy); background: #f4f8fc; }
+  .block-row-card.is-ev { border-left: 4px solid var(--burgundy); background: #fdf6f7; }
+  .block-row-card.is-pre { border-left: 4px solid var(--muted); background: #f8fafc; }
+  .block-row-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .block-time-badge { font-size: 12px; font-weight: 700; color: var(--navy); background: #e2ecf5; padding: 3px 8px; border-radius: 6px; min-width: 96px; text-align: center; font-variant-numeric: tabular-nums; }
+  .block-extra-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; padding-top: 8px; border-top: 1px dashed #d5dde7; }
+  .block-actions { margin-left: auto; display: flex; gap: 4px; }
+
+  .login-gate {
+    max-width: 540px; margin: 48px auto; background: var(--surface); border: 1px solid var(--border);
+    border-top: 4px solid var(--navy); border-radius: 14px; padding: 32px 28px; text-align: center; box-shadow: var(--shadow-md);
+  }
+  .login-gate h1 { font-size: 20px; color: var(--navy); margin-top: 12px; }
+  .login-gate p { font-size: 13.5px; color: var(--muted); margin: 8px 0 20px; }
+  .login-demo-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .toolbar input[type="search"] { flex: 1; min-width: 220px; }
+  .hidden { display: none !important; }
+
+  @media (max-width: 960px) {
+    header.app-header { padding: 0 14px; }
+    .site-title { font-size: 14.5px; }
+    .user-name { display: none; }
+    aside.menu-pane {
+      position: absolute; top: 0; bottom: 0; left: 0; z-index: 35; width: var(--menu-w);
+      transform: translateX(-100%); opacity: 1; pointer-events: auto; box-shadow: var(--shadow-md);
+    }
+    aside.menu-pane.mobile-open { transform: translateX(0); }
+    aside.menu-pane.collapsed { width: var(--menu-w); transform: translateX(-100%); opacity: 1; }
+    section.workspace { padding: 18px 14px 28px; }
+    .md-editor-split { grid-template-columns: 1fr; }
+    .grid-2 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) { .demo-badge, .brand-mark { display: none; } }
+</style>
+</head>
+<body>
+  <!-- ==================== HEADER ==================== -->
+  <header class="app-header">
+    <div class="header-left">
+      <button class="menu-toggle-btn" id="btnMenuToggle" aria-label="Toggle menu" aria-expanded="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <div class="brand-mark">TM</div>
+      <div class="site-title" id="headerSiteTitle">Demo Speaking Club</div>
+    </div>
+
+    <div class="header-right">
+      <div class="demo-role-box" title="Demo 身分切換">
+        <span class="demo-badge">DEMO</span>
+        <select id="roleSelect" aria-label="Demo Role">
+          <option value="OWNER">OWNER</option>
+          <option value="ADMIN" selected>ADMIN</option>
+          <option value="EDITOR">EDITOR</option>
+          <option value="MEMBER">MEMBER</option>
+          <option value="GUEST">GUEST</option>
+        </select>
+      </div>
+
+      <button class="lang-btn" id="btnLangToggle" type="button" title="切換語系 / Switch Language">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        <span id="langBtnLabel">繁中 / EN</span>
+      </button>
+
+      <div class="user-menu-wrap">
+        <button class="user-capsule" id="btnUserCapsule" type="button">
+          <span class="user-avatar" id="userAvatarInitial">A</span>
+          <span class="user-meta">
+            <span class="user-name" id="userDisplayName">Demo Admin</span>
+            <span class="role-chip admin" id="userRoleChip">ADMIN</span>
+            <span class="ro-dot" id="headerRoDot" title="系統可寫入"></span>
+          </span>
+        </button>
+
+        <div class="user-popover hidden" id="userPopover">
+          <div class="popover-head">
+            <div style="font-size:13.5px;font-weight:700;color:var(--navy);" id="popUserName">Demo Admin</div>
+            <div class="u-email" id="popUserEmail">admin@demo.local</div>
+            <div style="font-size:11.5px;margin-top:6px;color:var(--text-secondary);" id="popSystemMode">狀態：正常可寫入</div>
+          </div>
+          <button class="popover-item" id="btnRefreshData" type="button"><span data-i18n="refresh">重新整理資料</span></button>
+          <button class="popover-item" id="btnToggleInspector" type="button">
+            <span data-i18n="toggleInspector">顯示 API 封包檢視器</span>
+            <span id="inspectorBadge" class="tag">OFF</span>
+          </button>
+          <button class="popover-item" id="btnResetDemo" type="button" style="color:var(--burgundy);"><span data-i18n="resetDemo">重置展示假資料</span></button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN ==================== -->
+  <main class="app-main">
+    <div class="menu-backdrop" id="menuBackdrop"></div>
+
+    <!-- Unified 2-Level JSON-Driven Menu (No role-section headers, hides unauthorized items) -->
+    <aside class="menu-pane" id="menuPane" aria-label="Main Navigation">
+      <div class="menu-scroll" id="dynamicMenuList"></div>
+    </aside>
+
+    <section class="workspace">
+      <div id="toast"></div>
+
+      <!-- Unauthenticated Login Gate (GUEST) -->
+      <div id="view-login-gate" class="hidden">
+        <div class="login-gate">
+          <div class="brand-mark" style="width:48px;height:48px;font-size:18px;margin:0 auto;">TM</div>
+          <h1 id="gateTitle">會內成員專屬平台</h1>
+          <p id="gateDesc">此介面僅供已授權之會內成員登入與維護資訊使用；外部訪客請前往獨立之公開官網檢視分會公開資訊。</p>
+          <div class="login-demo-btns">
+            <button class="btn btn-primary" onclick="window._switchDemoRole('MEMBER')">MEMBER 會員登入</button>
+            <button class="btn btn-outline" onclick="window._switchDemoRole('EDITOR')">EDITOR 協作者登入</button>
+            <button class="btn btn-accent" onclick="window._switchDemoRole('ADMIN')">ADMIN 管理員登入</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1. 首頁 (home) -->
+      <div id="view-home" class="view-panel hidden">
+        <div class="hero-banner">
+          <div>
+            <h2 id="homeHeroTitle">演講會展示分會 · 會內成員系統</h2>
+            <p id="homeHeroDesc">會內成員專屬入口，整合分會資訊、幹部與會員名冊、例會與出遊活動及個人設定。外部訪客請由另一組公開網頁檢視公開投影資料。</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-gold" onclick="window._nav('events-meetings')" type="button" id="btnQuickMeeting">查看近期例會</button>
+            <button class="btn btn-outline" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.35);" onclick="window._nav('club-about')" type="button" id="btnQuickAbout">分會簡介</button>
+          </div>
+        </div>
+        <div class="grid-4" id="homeStats"></div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><h2 id="homeNextEventsTitle">近期活動摘要</h2></div>
+            <div class="table-wrap" id="homeEventsSummary"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2 id="homeOpenRolesTitle">近期例會待認領角色</h2></div>
+            <div class="table-wrap" id="homeOpenRolesBox"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. 分會資訊 -> 簡介 (club-about) -->
+      <div id="view-club-about" class="view-panel hidden">
+        <div class="page-head">
+          <div>
+            <h1 id="aboutHeading">分會資訊 · 簡介</h1>
+            <div class="page-sub" id="aboutSub">以 Markdown 管理分會介紹，具備編輯權限可直接修改並同步對外公開投影</div>
+          </div>
+        </div>
+        <div id="aboutMarkdownBox"></div>
+      </div>
+
+      <!-- 2b. 分會資訊 -> 地點 (club-location: 分會位置 + 交通方式) -->
+      <div id="view-club-location" class="view-panel hidden">
+        <div class="page-head">
+          <div>
+            <h1 id="locationHeading">分會資訊 · 地點與交通</h1>
+            <div class="page-sub" id="locationSub">常駐例會位置與交通指引（Markdown 可由編輯者維護）</div>
+          </div>
+        </div>
+        <div class="grid-2" id="locationMarkdownGrid"></div>
+      </div>
+
+      <!-- 2c. 分會資訊 -> 聯絡人 (club-contact) -->
+      <div id="view-club-contact" class="view-panel hidden">
+        <div class="page-head">
+          <div>
+            <h1 id="contactHeading">分會資訊 · 聯絡人</h1>
+            <div class="page-sub" id="contactSub">分會窗口與洽詢管道（僅呈現公開職稱與官方管道，不存個人敏感資料）</div>
+          </div>
+        </div>
+        <div id="contactMarkdownBox"></div>
+      </div>
+
+      <!-- 3a. 會員資訊 -> 現任幹部 (officers-current) -->
+      <div id="view-officers-current" class="view-panel hidden">
+        <div class="page-head">
+          <div>
+            <h1 id="curOffHeading">會員資訊 · 現任幹部</h1>
+            <div class="page-sub" id="curOffSub">當期幹部團隊（已自動去識別化）</div>
+          </div>
+          <span class="tag tag-pub" id="curOffTermTag">-</span>
+        </div>
+        <div class="card">
+          <div class="table-wrap" id="curOfficersTableBox"></div>
+        </div>
+      </div>
+
+      <!-- 3b. 會員資訊 -> 前任幹部 (officers-past) -->
+      <div id="view-officers-past" class="view-panel hidden">
+        <div class="page-head">
+          <div>
+            <h1 id="pastOffHeading">會員資訊 · 前任幹部</h1>
+            <div class="page-sub" id="pastOffSub">歷屆已歸檔幹部團隊紀錄</div>
+          </div>
+        </div>
+        <div id="pastOfficersContainer"></div>
+      </div>
+
+      <!-- 3c. 會員資訊 -> 會員 (members-list) -->
+      <div id="view-members-list" class="view-panel hidden">
+        <div class="page-head">
+          <div>
+            <h1 id="membersHeading">會員資訊 · 會員名單</h1>
+            <div class="page-sub" id="membersSub">當期在籍會員與進度（非管理員僅檢視脫敏資訊，不顯示敏感資料）</div>
+          </div>
+        </div>
+        <div class="subtabs hidden" id="membersAdminSubtabs">
+          <button class="subtab active" data-msub="directory" type="button">在籍會員總覽</button>
+          <button class="subtab" data-msub="manage" type="button">名冊維護（管理員）</button>
+        </div>
+
+        <div id="membersDirectoryPane">
+          <div class="card">
+            <div class="card-head">
+              <h2>當期在籍會員</h2>
+              <span class="tag tag-pub" id="currentPeriodTag">-</span>
+            </div>
+            <div class="toolbar">
+              <input type="search" id="memberSearchInput" placeholder="搜尋會員名稱、Pathways 進度或導師..." />
+            </div>
+            <div class="table-wrap" id="memberDirectoryTable"></div>
+          </div>
+        </div>
+
+        <div id="membersManagePane" class="hidden">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><h2>永久會員索引（只增不刪）</h2><span class="tag">data/club-roster.json</span></div>
+              <div class="table-wrap" id="adminMembersIndexBox"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2>新增／更新會員索引</h2><span class="tag">club.member.upsert</span></div>
+              <div class="form-grid">
+                <div class="field"><label>會員編號 (TM-XXX)</label><input type="text" id="newMemId" placeholder="TM-008" /></div>
+                <div class="field"><label>英文名</label><input type="text" id="newMemDisp" placeholder="Grace" /></div>
+                <div class="field"><label>中文稱呼</label><input type="text" id="newMemZh" placeholder="會員辛" /></div>
+                <div class="field"><label>頭像造型</label><select id="newMemGender"><option value="f">女性套裝 (f)</option><option value="m">男性西裝 (m)</option></select></div>
+              </div>
+              <div class="form-actions"><button class="btn btn-primary" id="btnAddMember" type="button">儲存會員索引</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4a. 例會活動 -> 例會 (events-meetings: 依日期由近到舊列表 -> 點擊開啟例會彈窗) -->
+      <div id="view-events-meetings" class="view-panel hidden">
+        <div class="page-head">
+          <div>
+            <h1 id="meetingsHeading">例會活動 · 例會</h1>
+            <div class="page-sub" id="meetingsSub">依日期從近到舊排序，點擊任一場次開啟例會詳情與議程（具編輯權限可進入 4 頁籤編輯模式）</div>
+          </div>
+          <button class="btn btn-primary hidden" id="btnNewEvent" type="button">＋ 新增例會</button>
+        </div>
+
+        <div class="card">
+          <div class="toolbar">
+            <input type="search" id="meetingSearchInput" placeholder="搜尋主持人、主題、日期或備註..." />
+            <div class="subtabs" id="meetingStatusFilters" style="margin-bottom:0;">
+              <button class="subtab active" data-mfilter="ALL" type="button">全部</button>
+              <button class="subtab" data-mfilter="NEXT" type="button">下次</button>
+              <button class="subtab" data-mfilter="DONE" type="button">已舉行</button>
+              <button class="subtab hidden" data-mfilter="DRAFT" id="mfilterDraftBtn" type="button">草稿</button>
+            </div>
+          </div>
+          <div class="table-wrap" id="meetingsTableBox"></div>
+        </div>
+      </div>
+
+      <!-- 4b. 例會活動 -> 出遊 (events-outings) -->
+      <div id="view-events-outings" class="view-panel hidden">
+        <div class="page-head">
+          <div>
+            <h1 id="outingsHeading">例會活動 · 出遊</h1>
+            <div class="page-sub" id="outingsSub">分會戶外交流、聯誼出遊與特別活動紀錄</div>
+          </div>
+          <button class="btn btn-primary btn-sm hidden" id="btnNewOuting" type="button">新增出遊活動草稿</button>
+        </div>
+        <div id="outingsListContainer"></div>
+      </div>
+
+      <!-- 4c. 版面設計 (layouts, EDITOR+) -->
+      <div id="view-layouts" class="view-panel hidden">
+        <div class="page-head">
+          <div>
+            <h1>版面設計</h1>
+            <div class="page-sub">分離「行程資料」與「版面呈現」：管理議程與海報版型（預設 2 組），供例會自由選用</div>
+          </div>
+          <button class="btn btn-primary btn-sm" id="btnNewLayoutPreset" type="button">＋ 新增自訂版面</button>
+        </div>
+
+        <div class="subtabs" id="layoutKindTabs">
+          <button class="subtab active" data-lkind="agenda" type="button">議程版面（Agenda）</button>
+          <button class="subtab" data-lkind="poster" type="button">海報版面（Poster）</button>
+        </div>
+
+        <div class="grid-2" id="layoutsCardsGrid" style="margin-bottom:16px;"></div>
+
+        <div class="card" id="layoutEditorCard">
+          <div class="card-head">
+            <h2 id="layoutEditorTitle">編輯版面設定</h2>
+            <span class="tag" id="layoutEditorKindTag">agenda</span>
+          </div>
+          <div class="form-grid">
+            <div class="field"><label>版面代號 (layoutId)</label><input type="text" id="lyId" placeholder="agenda-custom" /></div>
+            <div class="field"><label>版面名稱</label><input type="text" id="lyName" /></div>
+            <div class="field"><label>風格樣式</label><select id="lyStyle"></select></div>
+            <div class="field"><label>說明</label><input type="text" id="lyDesc" /></div>
+          </div>
+
+          <div style="margin-top:14px;font-size:12.5px;font-weight:700;color:var(--navy);">顯示欄位開關</div>
+          <div class="check-grid" id="layoutFlagsGrid"></div>
+
+          <div style="margin-top:12px;font-size:12.5px;font-weight:700;color:var(--navy);">版面自訂字樣</div>
+          <div class="form-grid" id="layoutLabelsGrid" style="margin-top:8px;"></div>
+
+          <div class="form-actions">
+            <button class="btn btn-primary" id="btnSaveLayoutPreset" type="button">儲存版面設計</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. 個人設定 (personal-settings: 個人頭像/顯示名稱/請假 + 帳號偏好 + Pathways 查詢) -->
+      <div id="view-personal-settings" class="view-panel hidden">
+        <div class="page-head">
+          <div>
+            <h1 id="personalHeading">個人設定</h1>
+            <div class="page-sub" id="personalSub">設定個人頭像、公開顯示名稱與請假狀態（將自動同步至宣傳海報與排班提醒），並查詢 Pathways</div>
+          </div>
+        </div>
+        <div class="subtabs" id="personalSubtabs">
+          <button class="subtab active" data-psub="profile" type="button">個人檔案與請假</button>
+          <button class="subtab" data-psub="pathways" type="button">Pathways 查詢</button>
+        </div>
+
+        <div id="personalProfilePane">
+          <div class="card">
+            <div class="card-head">
+              <h2>頭像、公開顯示名稱與請假設定</h2>
+              <span class="tag tag-pub" id="selfProfileMemberTag">-</span>
+            </div>
+
+            <div class="avatar-upload-row">
+              <div class="avatar-preview-circle" id="selfAvatarPreview">?</div>
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <div style="font-size:13px;font-weight:600;color:var(--navy);">個人頭像（自動裁切壓縮並顯示於例會海報）</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <input type="file" id="selfAvatarFileInput" accept="image/png,image/jpeg,image/webp" class="hidden" />
+                  <button class="btn btn-outline btn-sm" id="btnUploadSelfAvatar" type="button">上傳頭像圖片</button>
+                  <button class="btn btn-outline btn-sm" id="btnClearSelfAvatar" type="button">移除（改用預設插畫）</button>
+                </div>
+                <div style="font-size:11.5px;color:var(--muted);">支援 PNG / JPG / WebP，前端自動壓縮為 160×160 正方形圖片。</div>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="field"><label>公開顯示英文名（用於議程與海報）</label><input type="text" id="selfDisplayName" /></div>
+              <div class="field"><label>中文稱呼</label><input type="text" id="selfNameZh" /></div>
+              <div class="field">
+                <label>預設插畫頭像造型（無上傳照片時使用）</label>
+                <select id="selfGender"><option value="f">女性套裝 SVG (f)</option><option value="m">男性西裝 SVG (m)</option></select>
+              </div>
+            </div>
+
+            <div style="margin:18px 0 8px;padding-top:14px;border-top:1px solid var(--border);font-size:13px;font-weight:700;color:var(--navy);">請假設定（排班時將提醒幹部避免排入）</div>
+            <label class="check-item" style="margin-bottom:10px;">
+              <input type="checkbox" id="selfOnLeaveCheck" />
+              <strong>目前處於請假狀態（暫不參與排班）</strong>
+            </label>
+            <div class="field" style="margin-bottom:10px;">
+              <label>指定請假場次（勾選無法出席的例會）</label>
+              <div class="check-grid" id="selfLeaveEventsGrid"></div>
+            </div>
+            <div class="field">
+              <label>請假備註（選填，例如：出差、進修）</label>
+              <input type="text" id="selfLeaveNote" placeholder="例如：12 月出差兩週" />
+            </div>
+
+            <div class="form-actions">
+              <button class="btn btn-primary" id="btnSaveSelfProfile" type="button">儲存個人設定（立即同步海報與名冊）</button>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><h2>目前登入身分</h2></div>
+              <div id="personalIdentityBox" style="font-size:13.5px;line-height:1.9;"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2>介面顯示偏好</h2></div>
+              <div style="display:flex;flex-direction:column;gap:12px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;">
+                  <div><strong style="font-size:13.5px;">介面語系</strong><div style="font-size:12px;color:var(--muted);">與上方語言按鈕同步</div></div>
+                  <button class="btn btn-outline btn-sm" id="btnPersonalLangSwitch" type="button">切換語系</button>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;">
+                  <div><strong style="font-size:13.5px;">API 封包檢視器（Demo 除錯用）</strong><div style="font-size:12px;color:var(--muted);">於頁面底部檢視請求與回應 JSON</div></div>
+                  <button class="btn btn-outline btn-sm" id="btnPersonalInspectorToggle" type="button">切換顯示</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="personalPathwaysPane" class="hidden">
+          <div class="card">
+            <div class="card-head"><h2>學習路徑總覽（11 條 Pathways）</h2><span class="tag" id="pathwaysCountTag">11</span></div>
+            <div class="grid-3" id="pathwaysGrid"></div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h2>演講專案關卡與計時燈號</h2>
+              <div class="subtabs" id="projectLevelFilters" style="margin-bottom:0;">
+                <button class="subtab active" data-lvl="ALL" type="button">全部</button>
+                <button class="subtab" data-lvl="L1" type="button">Level 1</button>
+                <button class="subtab" data-lvl="L2" type="button">Level 2</button>
+                <button class="subtab" data-lvl="L3" type="button">Level 3</button>
+              </div>
+            </div>
+            <div class="toolbar"><input type="search" id="pathwaySearchInput" placeholder="輸入關鍵字搜尋專案名稱、關卡代碼 (L1-1) 或目的..." /></div>
+            <div class="table-wrap" id="projectsSearchTable"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6a. 系統設定 -> 系統與字典 (settings-general, ADMIN+) -->
+      <div id="view-settings-general" class="view-panel hidden">
+        <div class="page-head">
+          <div>
+            <h1 id="settingsHeading">系統設定 · 系統與字典</h1>
+            <div class="page-sub" id="settingsSub">系統指標、唯讀維護模式（OWNER 限定）、場地字典與 JSON 選單設定預覽</div>
+          </div>
+        </div>
+        <div class="grid-4" id="settingsStats"></div>
+        <div class="card">
+          <div class="card-head"><h2>營運與保護開關</h2><span class="tag">OWNER 限定</span></div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+            <div>
+              <div style="font-size:14px;font-weight:700;color:var(--navy);">全站唯讀維護模式 (Read-Only Mode)</div>
+              <div style="font-size:12.5px;color:var(--muted);">開啟後將暫停所有寫入交易，保護維護與備份一致性。</div>
+            </div>
+            <button class="btn btn-accent" id="btnToggleReadOnly" type="button">切換唯讀模式</button>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card"><div class="card-head"><h2>場地清單</h2></div><div class="table-wrap" id="settingsVenuesBox"></div></div>
+          <div class="card"><div class="card-head"><h2>標準議程環節自動帶入規則</h2></div><div class="table-wrap" id="settingsSectionsBox"></div></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>2 層選單與站台標題 JSON 設定（預覽）</h2><span class="tag">資料來源：club-dicts.json</span></div>
+          <pre class="code-box" id="uiConfigJsonPreview"></pre>
+        </div>
+      </div>
+
+      <!-- 6b. 系統設定 -> 來賓追蹤 (guests, ADMIN+) -->
+      <div id="view-guests" class="view-panel hidden">
+        <div class="page-head">
+          <div>
+            <h1>系統設定 · 來賓追蹤</h1>
+            <div class="page-sub">高敏加密管制檔（_vault/club-guests.enc.json），僅限管理權限存取</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>加密來賓名單</h2><span class="tag tag-vault">HMAC-CTR 加密儲存</span></div>
+          <div class="table-wrap" id="guestsListBox"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h2>新增／更新來賓紀錄（個資最小化防呆）</h2>
+            <button class="btn btn-accent btn-sm" id="btnFillBadPii" type="button">填入含手機假資料測試攔截</button>
+          </div>
+          <div class="form-grid">
+            <div class="field"><label>來賓代碼 (GST-XX)</label><input type="text" id="gstId" value="GST-03" /></div>
+            <div class="field"><label>場次 ID</label><input type="text" id="gstEventId" value="2026-12-15_M142" /></div>
+            <div class="field"><label>內部標籤</label><input type="text" id="gstLabel" value="示範來賓 C" /></div>
+            <div class="field"><label>公開顯示名</label><input type="text" id="gstPublicName" value="來賓 Chris" /></div>
+            <div class="field"><label>來源管道</label><input type="text" id="gstSource" value="公開報名表單" /></div>
+            <div class="field"><label>聯絡參考（嚴禁電話／Email）</label><input type="text" id="gstContactRef" value="外部報名表單 #03" /></div>
+            <div class="field"><label>內部跟進備註</label><input type="text" id="gstFollowUp" value="會後表示對即席問答有興趣" /></div>
+          </div>
+          <div class="form-actions"><button class="btn btn-primary" id="btnSaveGuest" type="button">加密寫入來賓追蹤檔</button></div>
+        </div>
+      </div>
+
+      <!-- 6c. 系統設定 -> 操作日誌 (audit, ADMIN+) -->
+      <div id="view-audit" class="view-panel hidden">
+        <div class="page-head">
+          <div>
+            <h1>系統設定 · 操作日誌</h1>
+            <div class="page-sub">系統寫入、授權異動與資料變更稽核紀錄</div>
+          </div>
+          <button class="btn btn-outline btn-sm" id="btnReloadAudit" type="button">重新整理日誌</button>
+        </div>
+        <div class="card">
+          <div class="toolbar"><input type="search" id="auditSearchInput" placeholder="篩選動作代碼、操作者或資源路徑..." /></div>
+          <div class="table-wrap" id="auditTableBox"></div>
+        </div>
+      </div>
+
+      <!-- Optional API Inspector -->
+      <div id="apiInspectorCard" class="card hidden">
+        <div class="card-head">
+          <h2>最近一次 API 請求與 CoreApiResponse 信封</h2>
+          <button class="btn btn-outline btn-sm" id="btnCloseInspector" type="button">隱藏</button>
+        </div>
+        <pre class="code-box" id="lastApiBox">尚未發送請求</pre>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="app-footer">
+    <div id="footerCopyright">© 2026 演講會展示分會</div>
+    <div class="footer-powered">
+      <span>Powered by</span>
+      <code id="footerPoweredBy">gas-core@v1.0.0</code>
+    </div>
+  </footer>
+
+  <!-- ==================== MEETING DETAIL & 4-TAB EDITOR MODAL ==================== -->
+  <div id="meetingModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-box modal-lg">
+      <div class="modal-header">
+        <div style="min-width:0;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:16px;font-weight:800;color:var(--navy);" id="mmTitle">例會詳情</span>
+            <span class="tag" id="mmStatusBadge">-</span>
+            <span class="tag tag-draft hidden" id="mmEditModePill">編輯模式</span>
+          </div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px;" id="mmSubMeta">-</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-shrink:0;">
+          <button class="btn btn-primary btn-sm hidden" id="btnEnterMeetingEdit" type="button">編輯</button>
+          <button class="btn btn-outline btn-sm" id="btnCloseMeetingModal" type="button">關閉</button>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        <div id="mmToast" style="display:none;margin-bottom:12px;padding:10px 14px;border-radius:8px;font-size:13px;font-weight:600;"></div>
+
+        <!-- VIEW MODE -->
+        <div id="meetingViewMode">
+          <div class="meeting-meta-grid" id="mmMetaSummary"></div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
+            <div class="subtabs" id="mmViewSubtabs" style="margin-bottom:0;">
+              <button class="subtab active" data-mvtab="timeline" type="button">行程時間軸</button>
+              <button class="subtab" data-mvtab="agendaHtml" type="button">A4 議程表 (PDF)</button>
+              <button class="subtab" data-mvtab="promoHtml" type="button">4:5 宣傳海報</button>
+              <button class="subtab" data-mvtab="agendaMarkdown" type="button">Markdown</button>
+              <button class="subtab" data-mvtab="socialPostText" type="button">社群文案</button>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <select id="mmLiveLayoutSelect" class="hidden" title="即時切換預覽版面" style="font-size:12px;padding:4px 8px;"></select>
+              <button class="btn btn-outline btn-sm" id="btnMmOpenWindow" type="button">新視窗列印</button>
+              <button class="btn btn-outline btn-sm" id="btnMmCopyText" type="button">複製文字</button>
+            </div>
+          </div>
+          <div id="mmViewViewport">載入中...</div>
+        </div>
+
+        <!-- EDIT MODE (5 Tabs: 基本資訊 / 負責人員 / 時程安排 / 版面設定 / 備註) -->
+        <div id="meetingEditMode" class="hidden">
+          <div class="edit-tab-bar" id="mmEditTabs">
+            <button class="edit-tab-btn active" data-metab="basic" type="button">基本資訊</button>
+            <button class="edit-tab-btn" data-metab="roles" type="button">負責人員</button>
+            <button class="edit-tab-btn" data-metab="schedule" type="button">時程安排</button>
+            <button class="edit-tab-btn" data-metab="layout" type="button">版面設定</button>
+            <button class="edit-tab-btn" data-metab="notes" type="button">備註</button>
+          </div>
+
+          <!-- Tab 1: 基本資訊 -->
+          <div id="mEditTab-basic" class="mm-edit-pane">
+            <div class="form-grid">
+              <div class="field"><label>例會期數 (Meeting No)</label><input type="text" id="evMeetingNo" /></div>
+              <div class="field">
+                <label>例會狀態</label>
+                <select id="evStatus">
+                  <option value="draft">草稿 (draft)</option>
+                  <option value="published">下次／已發布 (published)</option>
+                  <option value="completed">已舉行 (completed)</option>
+                </select>
+              </div>
+              <div class="field"><label>日期</label><input type="date" id="evDate" /></div>
+              <div class="field"><label>開始時間</label><input type="time" id="evStartTime" /></div>
+              <div class="field"><label>中文標題</label><input type="text" id="evTitleZh" /></div>
+              <div class="field"><label>英文標題</label><input type="text" id="evTitleEn" /></div>
+              <div class="field"><label>當日主題 (Theme)</label><input type="text" id="evTheme" /></div>
+              <div class="field"><label>英文主題 (Theme EN)</label><input type="text" id="evThemeEn" /></div>
+              <div class="field"><label>場地（留空自動帶入常駐場地）</label><select id="evVenueId"></select></div>
+              <div class="field"><label>標籤（空白分隔）</label><input type="text" id="evTags" placeholder="#bilingual" /></div>
+            </div>
+          </div>
+
+          <!-- Tab 2: 負責人員 -->
+          <div id="mEditTab-roles" class="mm-edit-pane hidden">
+            <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:10px;">全域會議角色指派（未於時程區塊覆寫時自動帶入；排班須為當期在籍會員）</div>
+            <div class="form-grid" id="eventRolesGrid"></div>
+            <div style="margin:18px 0 10px;padding-top:14px;border-top:1px solid var(--border);font-size:13px;font-weight:700;color:var(--navy);">會後得獎名單（選填）</div>
+            <div class="form-grid">
+              <div class="field"><label>最佳備稿講者 (Best Speaker)</label><select id="evAwardSpeaker"></select></div>
+              <div class="field"><label>最佳即席講者 (Best Table Topics)</label><input type="text" id="evAwardTT" placeholder="會員編號或來賓代碼 (如 GST-01)" /></div>
+              <div class="field"><label>最佳講評員 (Best Evaluator)</label><select id="evAwardEval"></select></div>
+            </div>
+          </div>
+
+          <!-- Tab 3: 時程安排 -->
+          <div id="mEditTab-schedule" class="mm-edit-pane hidden">
+            <div class="schedule-summary-bar">
+              <div id="mmScheduleSummaryText">開會時間 19:00 → 預估結束 --:--</div>
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                <select id="addBlockTypeSelect"></select>
+                <button class="btn btn-gold btn-sm" id="btnAddBlock" type="button">＋ 加入環節</button>
+              </div>
+            </div>
+            <div id="agendaBlocksEditor"></div>
+          </div>
+
+          <!-- Tab 4: 版面設定 -->
+          <div id="mEditTab-layout" class="mm-edit-pane hidden">
+            <div style="font-size:13px;color:var(--text-secondary);margin-bottom:14px;">
+              行程內容為純資料，此處可選擇本場例會要套用的「議程版面」與「海報版面」（版型樣式與字樣可在左側 <strong>版面設計</strong> 選單中維護）。
+            </div>
+            <div class="grid-2">
+              <div class="card" style="margin-bottom:0;">
+                <div class="card-head"><h2>議程表版面</h2></div>
+                <div class="field">
+                  <label>選擇議程版型</label>
+                  <select id="evAgendaLayoutId"></select>
+                </div>
+                <div id="evAgendaLayoutSummary" style="margin-top:10px;font-size:12.5px;color:var(--muted);line-height:1.6;"></div>
+              </div>
+              <div class="card" style="margin-bottom:0;">
+                <div class="card-head"><h2>宣傳海報版面</h2></div>
+                <div class="field">
+                  <label>選擇海報版型</label>
+                  <select id="evPosterLayoutId"></select>
+                </div>
+                <div id="evPosterLayoutSummary" style="margin-top:10px;font-size:12.5px;color:var(--muted);line-height:1.6;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 5: 備註 -->
+          <div id="mEditTab-notes" class="mm-edit-pane hidden">
+            <div class="field" style="margin-bottom:12px;">
+              <label>例會備註（顯示於例會列表「備註」欄位）</label>
+              <textarea id="evNote" rows="4" placeholder="例如：雙語主題例會、特別節目說明、提醒事項..."></textarea>
+            </div>
+            <div class="field" style="margin-bottom:12px;">
+              <label>社群宣傳導語 (Promo Hook)</label>
+              <textarea id="evPromoHook" rows="2" placeholder="用於 FB / LINE 宣傳文案的開場推薦語"></textarea>
+            </div>
+            <div class="field" style="margin-bottom:16px;">
+              <label>線上報名連結 (Signup URL)</label>
+              <input type="text" id="evSignupUrl" placeholder="https://forms.example.com/..." />
+            </div>
+            <details style="border:1px solid var(--border);border-radius:8px;padding:10px 12px;background:var(--surface-subtle);">
+              <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--muted);">防呆驗證快捷測試（Demo 專用）</summary>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+                <button class="btn btn-outline btn-sm" id="btnTestInactiveGuard" type="button">測試非在籍排班攔截</button>
+                <button class="btn btn-outline btn-sm" id="btnTestSelfEvalGuard" type="button">測試講者自我講評攔截</button>
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <span style="font-size:12px;color:var(--muted);" id="mmFooterHint">-</span>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-outline hidden" id="btnCancelMeetingEdit" type="button">取消編輯</button>
+          <button class="btn btn-primary hidden" id="btnSaveEvent" type="button">儲存變更</button>
+          <button class="btn btn-outline" id="btnCloseMeetingModalFooter" type="button">關閉</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MARKDOWN EDITOR MODAL ==================== -->
+  <div id="mdModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <div style="font-size:16px;font-weight:800;color:var(--navy);" id="mdModalTitle">編輯 Markdown 內容</div>
+          <div style="font-size:12px;color:var(--muted);" id="mdModalSlug">slug: club-about</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="file" id="mdFileImportInput" accept=".md,.txt,text/markdown,text/plain" class="hidden" />
+          <button class="btn btn-outline btn-sm" id="btnImportMdFile" type="button">匯入 .md 檔</button>
+          <button class="btn btn-outline btn-sm" id="btnExportMdFile" type="button">下載 .md 檔</button>
+          <button class="btn btn-outline btn-sm" id="btnCloseMdModal" type="button">關閉</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="subtabs" id="mdLangTabs">
+          <button class="subtab active" data-mlang="zh" type="button">繁體中文 (.md)</button>
+          <button class="subtab" data-mlang="en" type="button">English (.md)</button>
+        </div>
+        <div class="field" style="margin-bottom:10px;">
+          <label id="mdTitleInputLabel">區塊標題</label>
+          <input type="text" id="mdTitleInput" />
+        </div>
+        <div class="md-editor-split">
+          <div class="field">
+            <label>Markdown 原始碼</label>
+            <textarea id="mdSourceTextarea" spellcheck="false"></textarea>
+          </div>
+          <div class="field">
+            <label>即時預覽（已防 XSS 淨化）</label>
+            <div class="md-preview-pane md-prose" id="mdLivePreview"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span style="font-size:12px;color:var(--muted);">儲存後將寫入 data/club-pages.json、記錄日誌並同步至對外公開網頁投影</span>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-outline" id="btnCancelMdModal" type="button">取消</button>
+          <button class="btn btn-primary" id="btnSaveMdModal" type="button">儲存內容</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function () {
+  const API_URL = window.location.origin;
+  const ROLE_LEVEL = { GUEST: 0, MEMBER: 1, EDITOR: 2, ADMIN: 3, OWNER: 4 };
+  const DEMO_USERS = {
+    OWNER: { name: 'Demo Owner', email: 'owner@demo.local', initial: 'O', cls: 'admin' },
+    ADMIN: { name: 'Demo Admin', email: 'admin@demo.local', initial: 'A', cls: 'admin' },
+    EDITOR: { name: 'Demo Editor', email: 'editor@demo.local', initial: 'E', cls: 'editor' },
+    MEMBER: { name: 'Demo Member', email: 'member@demo.local', initial: 'M', cls: 'member' },
+    GUEST: { name: 'Guest', email: 'not-signed-in', initial: 'G', cls: '' }
+  };
+
+  const I18N = {
+    'zh-TW': {
+      langLabel: '繁中 / EN', refresh: '重新整理資料', toggleInspector: '顯示 API 封包檢視器', resetDemo: '重置展示假資料',
+      editMd: '編輯 (MD)', gateTitle: '會內成員專屬平台',
+      gateDesc: '此介面僅供已授權之會內成員登入與維護資訊使用；外部訪客請前往獨立之公開官網檢視分會公開資訊。'
+    },
+    en: {
+      langLabel: 'EN / 繁中', refresh: 'Refresh Data', toggleInspector: 'API Inspector', resetDemo: 'Reset Demo Data',
+      editMd: 'Edit (MD)', gateTitle: 'Internal Members Portal',
+      gateDesc: 'This portal is for authorized club members only. External visitors should view the separate public club website.'
+    }
+  };
+
+  const ICONS = {
+    home: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',
+    building: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/></svg>',
+    users: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    calendar: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+    layout: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>',
+    sliders: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>',
+    settings: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+    chevron: '<svg class="menu-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>',
+    edit: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>'
+  };
+
+  let currentRole = 'ADMIN';
+  let currentLang = 'zh-TW';
+  let currentView = 'home';
+  let openMenuGroups = new Set(['club-info', 'members-group', 'events-group']);
+  let desktopMenuOpen = true;
+  let mobileMenuOpen = false;
+  let inspectorVisible = false;
+  let cachedReadOnly = false;
+
+  let cachedOverview = null;
+  let cachedMemberView = null;
+  let cachedEvents = [];
+  let cachedDicts = null;
+  let cachedRoster = null;
+  let cachedAuditLogs = [];
+  let editingBlocks = [];
+  let currentArtifactMode = 'timeline';
+  let currentArtifacts = null;
+  let currentMeetingModalId = null;
+  let currentMeetingAgendaView = null;
+  let currentMeetingEditMode = false;
+  let currentMeetingEditTab = 'basic';
+  let currentMeetingFilter = 'ALL';
+  let meetingDisplayList = [];
+  let currentMembersSub = 'directory';
+  let currentPersonalSub = 'profile';
+  let currentLayoutKind = 'agenda';
+  let selectedLayoutId = 'agenda-edu';
+  let cachedSelfProfile = null;
+  let pendingSelfAvatarDataUrl = undefined;
+  let mmOverrideAgendaLayoutId = '';
+  let mmOverridePosterLayoutId = '';
+  let selectedProjectLevel = 'ALL';
+  let editingPageDraft = null;
+  let mdModalLang = 'zh';
+
+  const esc = (s) => String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const isMobile = () => window.innerWidth <= 960;
+  const hasMinRole = (minRole) => (ROLE_LEVEL[currentRole] || 0) >= (ROLE_LEVEL[minRole] || 0);
+  const t = (key) => (I18N[currentLang] && I18N[currentLang][key]) || I18N['zh-TW'][key] || key;
+
+  function showToast(msg, isError = false) {
+    const el = document.getElementById('toast');
+    el.textContent = (isError ? '錯誤：' : '') + msg;
+    el.className = isError ? 'err' : 'ok';
+  }
+  function clearToast() { document.getElementById('toast').className = ''; }
+
+  /* ==================== XSS-SAFE MARKDOWN ==================== */
+  function renderInlineMd(escapedLine) {
+    return escapedLine
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+  }
+  function renderSafeMarkdown(mdText) {
+    const lines = String(mdText || '').replace(/\r\n/g, '\n').split('\n');
+    const out = [];
+    let inUl = false, inOl = false, inCode = false, codeBuf = [];
+    const closeLists = () => { if (inUl) { out.push('</ul>'); inUl = false; } if (inOl) { out.push('</ol>'); inOl = false; } };
+    for (const rawLine of lines) {
+      if (rawLine.trim().startsWith('```')) {
+        closeLists();
+        if (!inCode) { inCode = true; codeBuf = []; } else { out.push(`<pre><code>${esc(codeBuf.join('\n'))}</code></pre>`); inCode = false; }
+        continue;
+      }
+      if (inCode) { codeBuf.push(rawLine); continue; }
+      const trimmed = rawLine.trim();
+      if (!trimmed) { closeLists(); continue; }
+      const hm = trimmed.match(/^(#{1,3})\s+(.*)$/);
+      if (hm) { closeLists(); out.push(`<h${hm[1].length}>${renderInlineMd(esc(hm[2]))}</h${hm[1].length}>`); continue; }
+      if (trimmed.startsWith('> ')) { closeLists(); out.push(`<blockquote>${renderInlineMd(esc(trimmed.slice(2)))}</blockquote>`); continue; }
+      const ulm = trimmed.match(/^[-*]\s+(.*)$/);
+      if (ulm) { if (inOl) { out.push('</ol>'); inOl = false; } if (!inUl) { out.push('<ul>'); inUl = true; } out.push(`<li>${renderInlineMd(esc(ulm[1]))}</li>`); continue; }
+      const olm = trimmed.match(/^\d+\.\s+(.*)$/);
+      if (olm) { if (inUl) { out.push('</ul>'); inUl = false; } if (!inOl) { out.push('<ol>'); inOl = true; } out.push(`<li>${renderInlineMd(esc(olm[1]))}</li>`); continue; }
+      closeLists();
+      out.push(`<p>${renderInlineMd(esc(trimmed))}</p>`);
+    }
+    if (inCode) out.push(`<pre><code>${esc(codeBuf.join('\n'))}</code></pre>`);
+    closeLists();
+    return out.join('');
+  }
+
+  /* ==================== API ==================== */
+  async function apiCall(action, payload = {}, roleOverride = null) {
+    const reqBody = {
+      requestId: 'ui-' + Date.now(), sitePath: 'default', action, lang: currentLang,
+      auth: { demoRole: roleOverride || currentRole }, payload
+    };
+    const resp = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(reqBody) });
+    const json = await resp.json();
+    document.getElementById('lastApiBox').textContent = JSON.stringify({ request: reqBody, response: json }, null, 2);
+    if (json.meta) {
+      cachedReadOnly = Boolean(json.meta.readOnlyMode);
+      const dot = document.getElementById('headerRoDot');
+      dot.className = 'ro-dot' + (cachedReadOnly ? ' readonly' : '');
+      document.getElementById('popSystemMode').textContent = cachedReadOnly ? '狀態：唯讀維護模式' : '狀態：正常可寫入';
+    }
+    return json;
+  }
+
+  /* ==================== 2-LEVEL MENU & SHELL ==================== */
+  function syncMenuVisibility() {
+    const pane = document.getElementById('menuPane');
+    const backdrop = document.getElementById('menuBackdrop');
+    const toggleBtn = document.getElementById('btnMenuToggle');
+    if (currentRole === 'GUEST') {
+      pane.classList.add('collapsed'); pane.classList.remove('mobile-open'); backdrop.classList.remove('open'); toggleBtn.classList.add('hidden');
+      return;
+    }
+    toggleBtn.classList.remove('hidden');
+    if (isMobile()) {
+      pane.classList.remove('collapsed'); pane.classList.toggle('mobile-open', mobileMenuOpen); backdrop.classList.toggle('open', mobileMenuOpen);
+    } else {
+      pane.classList.remove('mobile-open'); backdrop.classList.remove('open'); pane.classList.toggle('collapsed', !desktopMenuOpen);
+    }
+  }
+
+  function renderHeaderUser() {
+    const u = DEMO_USERS[currentRole] || DEMO_USERS.GUEST;
+    document.getElementById('userAvatarInitial').textContent = u.initial;
+    document.getElementById('userDisplayName').textContent = u.name;
+    const chip = document.getElementById('userRoleChip');
+    chip.textContent = currentRole; chip.className = 'role-chip ' + u.cls;
+    document.getElementById('popUserName').textContent = u.name;
+    document.getElementById('popUserEmail').textContent = u.email;
+  }
+
+  function getVisibleTargets(menuItems) {
+    const targets = [];
+    for (const item of menuItems) {
+      if (!item.visible || !hasMinRole(item.minRole)) continue;
+      if (Array.isArray(item.children) && item.children.length > 0) {
+        const visibleKids = item.children.filter((c) => c.visible && hasMinRole(c.minRole));
+        visibleKids.forEach((c) => targets.push(c.target));
+      } else {
+        targets.push(item.target);
+      }
+    }
+    return targets;
+  }
+
+  function renderShellFromJson() {
+    const uiCfg = cachedOverview?.info?.uiConfig;
+    const title = uiCfg?.siteTitle || cachedOverview?.info?.profile?.clubName || 'Demo Speaking Club';
+    document.getElementById('headerSiteTitle').textContent = title;
+    document.title = title;
+    document.getElementById('footerCopyright').textContent = uiCfg?.footerCopyright || '© 2026 Demo Speaking Club';
+    document.getElementById('footerPoweredBy').textContent = uiCfg?.poweredBy || 'gas-core@v1.0.0';
+    document.getElementById('langBtnLabel').textContent = t('langLabel');
+    document.getElementById('gateTitle').textContent = t('gateTitle');
+    document.getElementById('gateDesc').textContent = t('gateDesc');
+    document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+
+    const topItems = (uiCfg?.menuItems || []).slice().sort((a, b) => (a.order || 0) - (b.order || 0));
+    const allowedTargets = getVisibleTargets(topItems);
+    if (currentRole !== 'GUEST' && allowedTargets.length > 0 && !allowedTargets.includes(currentView)) {
+      currentView = allowedTargets[0];
+    }
+
+    // 自動展開包含目前頁面的父群組
+    topItems.forEach((item) => {
+      if (Array.isArray(item.children) && item.children.some((c) => c.target === currentView)) {
+        openMenuGroups.add(item.id);
+      }
+    });
+
+    const htmlParts = [];
+    topItems.forEach((item) => {
+      if (!item.visible || !hasMinRole(item.minRole)) return;
+      const iconSvg = ICONS[item.icon] || ICONS.building;
+
+      if (Array.isArray(item.children) && item.children.length > 0) {
+        const visibleChildren = item.children
+          .filter((c) => c.visible && hasMinRole(c.minRole))
+          .sort((a, b) => (a.order || 0) - (b.order || 0));
+        if (visibleChildren.length === 0) return;
+
+        const isOpen = openMenuGroups.has(item.id);
+        const hasActiveChild = visibleChildren.some((c) => c.target === currentView);
+        const subHtml = visibleChildren
+          .map((c) => `<button class="menu-sub-btn${c.target === currentView ? ' active' : ''}" data-view="${esc(c.target)}" type="button">${esc(c.label)}</button>`)
+          .join('');
+        htmlParts.push(`
+          <div class="menu-group-wrap${isOpen ? ' open' : ''}" data-group="${esc(item.id)}">
+            <button class="menu-group-btn${hasActiveChild ? ' has-active' : ''}" data-toggle-group="${esc(item.id)}" type="button">
+              ${iconSvg}<span>${esc(item.label)}</span>${ICONS.chevron}
+            </button>
+            <div class="menu-sublist">${subHtml}</div>
+          </div>`);
+      } else {
+        const active = item.target === currentView ? ' active' : '';
+        htmlParts.push(`<button class="menu-item-btn${active}" data-view="${esc(item.target)}" type="button">${iconSvg}<span>${esc(item.label)}</span></button>`);
+      }
+    });
+
+    const listEl = document.getElementById('dynamicMenuList');
+    listEl.innerHTML = htmlParts.join('');
+
+    listEl.querySelectorAll('[data-toggle-group]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const gid = btn.dataset.toggleGroup;
+        if (openMenuGroups.has(gid)) openMenuGroups.delete(gid);
+        else openMenuGroups.add(gid);
+        const wrap = listEl.querySelector(`.menu-group-wrap[data-group="${gid}"]`);
+        if (wrap) wrap.classList.toggle('open', openMenuGroups.has(gid));
+      });
+    });
+
+    listEl.querySelectorAll('[data-view]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        navigateTo(btn.dataset.view);
+        if (isMobile()) { mobileMenuOpen = false; syncMenuVisibility(); }
+      });
+    });
+  }
+
+  async function bootstrapAndRender() {
+    clearToast();
+    renderHeaderUser();
+    const ovRes = await apiCall('club.public.overview');
+    if (ovRes.ok) cachedOverview = ovRes.data;
+    renderShellFromJson();
+    syncMenuVisibility();
+
+    document.querySelectorAll('.view-panel').forEach((p) => p.classList.add('hidden'));
+    const gate = document.getElementById('view-login-gate');
+    if (currentRole === 'GUEST') { gate.classList.remove('hidden'); return; }
+    gate.classList.add('hidden');
+    await navigateTo(currentView, false);
+  }
+
+  window._nav = (viewId) => navigateTo(viewId);
+
+  async function navigateTo(viewId, clearMsg = true) {
+    if (clearMsg) clearToast();
+    currentView = viewId;
+    renderShellFromJson();
+    document.querySelectorAll('.view-panel').forEach((p) => p.classList.add('hidden'));
+    const panel = document.getElementById('view-' + viewId);
+    if (panel) panel.classList.remove('hidden');
+    const ws = document.querySelector('section.workspace');
+    if (ws) ws.scrollTop = 0;
+
+    if (viewId === 'home') return loadHomeView();
+    if (viewId === 'club-about') return renderClubAboutView();
+    if (viewId === 'club-location') return renderClubLocationView();
+    if (viewId === 'club-contact') return renderClubContactView();
+    if (viewId === 'officers-current') return renderCurrentOfficersView();
+    if (viewId === 'officers-past') return renderPastOfficersView();
+    if (viewId === 'members-list') return loadMembersView();
+    if (viewId === 'events-meetings') return loadMeetingsView();
+    if (viewId === 'events-outings') return loadOutingsView();
+    if (viewId === 'layouts') return loadLayoutsView();
+    if (viewId === 'personal-settings') return renderPersonalSettingsView();
+    if (viewId === 'settings-general') return loadSettingsGeneralView();
+    if (viewId === 'guests') return loadGuestsView();
+    if (viewId === 'audit') return loadAuditView();
+  }
+
+  /* ==================== 1. HOME ==================== */
+  async function loadHomeView() {
+    const info = cachedOverview?.info || {};
+    const events = cachedOverview?.events || [];
+    const meetings = events.filter((e) => e.type === 'meeting');
+    const outings = events.filter((e) => e.type !== 'meeting');
+    const mRes = await apiCall('view.member', { fileName: 'club-member-view.json' });
+    if (mRes.ok) cachedMemberView = mRes.data;
+
+    document.getElementById('homeHeroTitle').textContent = info.uiConfig?.siteTitle || info.profile?.clubName || 'Member Portal';
+    document.getElementById('homeStats').innerHTML = `
+      <div class="stat-card"><div class="label">當期在籍會員</div><div class="value">${cachedMemberView?.activeMembers?.length ?? '-'} 位</div></div>
+      <div class="stat-card"><div class="label">現任幹部</div><div class="value">${(info.officers || []).length} 位</div></div>
+      <div class="stat-card"><div class="label">已發布例會</div><div class="value">${meetings.length} 場</div></div>
+      <div class="stat-card"><div class="label">分會出遊／特別活動</div><div class="value">${outings.length} 場</div></div>
+    `;
+    document.getElementById('homeEventsSummary').innerHTML = `
+      <table class="data-table">
+        <thead><tr><th>類型</th><th>活動名稱</th><th>日期</th><th>狀態</th></tr></thead>
+        <tbody>${events.map((ev) => `
+          <tr>
+            <td><span class="tag">${ev.type === 'meeting' ? '例會' : '出遊'}</span></td>
+            <td><strong>${esc(ev.title)}</strong></td>
+            <td>${esc(ev.date)}</td>
+            <td><span class="tag tag-pub">${esc(ev.status)}</span></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+    const schedules = cachedMemberView?.upcomingSchedules || [];
+    document.getElementById('homeOpenRolesBox').innerHTML = `
+      <table class="data-table">
+        <thead><tr><th>場次</th><th>日期</th><th>待認領空缺</th></tr></thead>
+        <tbody>${schedules.map((s) => `
+          <tr>
+            <td><strong>${esc(s.title)}</strong></td>
+            <td>${esc(s.date)}</td>
+            <td>${s.openRoles.length > 0 ? s.openRoles.map((r) => `<span class="tag">${esc(r)}</span>`).join('') : '<span class="tag tag-active">已排滿</span>'}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+  }
+
+  /* ==================== 2. CLUB INFO MARKDOWN PAGES ==================== */
+  function buildMarkdownCardHtml(slug) {
+    const pages = cachedOverview?.pages || [];
+    const p = pages.find((x) => x.slug === slug);
+    if (!p) return `<div class="card"><p style="color:var(--muted);">尚無內容 (${esc(slug)})</p></div>`;
+    const editBtn = hasMinRole('EDITOR')
+      ? `<button class="btn btn-outline btn-sm" onclick="window._openMdEditor('${esc(p.slug)}')" type="button">${ICONS.edit}<span>${esc(t('editMd'))}</span></button>`
+      : '';
+    return `
+      <div class="card">
+        <div class="card-head">
+          <h2>${esc(p.title)}</h2>
+          <div style="display:flex;align-items:center;gap:6px;"><span class="tag">${esc(p.slug)}.md</span>${editBtn}</div>
+        </div>
+        <div class="md-prose">${renderSafeMarkdown(p.contentMd)}</div>
+      </div>`;
+  }
+
+  function renderClubAboutView() {
+    document.getElementById('aboutMarkdownBox').innerHTML = buildMarkdownCardHtml('club-about');
+  }
+  function renderClubLocationView() {
+    document.getElementById('locationMarkdownGrid').innerHTML = buildMarkdownCardHtml('club-location') + buildMarkdownCardHtml('club-transport');
+  }
+  function renderClubContactView() {
+    document.getElementById('contactMarkdownBox').innerHTML = buildMarkdownCardHtml('club-contact');
+  }
+
+  /* ==================== MARKDOWN MODAL ==================== */
+  window._openMdEditor = async function (slug) {
+    if (!hasMinRole('EDITOR')) { showToast('僅 EDITOR 以上權限可編輯網頁內容', true); return; }
+    const res = await apiCall('club.page.list');
+    if (!res.ok) { showToast(`${res.code}: ${res.message}`, true); return; }
+    const target = (res.data?.data?.pages || []).find((p) => p.slug === slug);
+    if (!target) { showToast(`找不到頁面 ${slug}`, true); return; }
+    editingPageDraft = JSON.parse(JSON.stringify(target));
+    mdModalLang = currentLang === 'en' ? 'en' : 'zh';
+    document.getElementById('mdModalTitle').textContent = `編輯分會資訊：${target.title}`;
+    document.getElementById('mdModalSlug').textContent = `slug: ${target.slug} (data/club-pages.json)`;
+    syncMdModalFields();
+    document.getElementById('mdModal').classList.remove('hidden');
+  };
+  function syncMdModalFields() {
+    if (!editingPageDraft) return;
+    document.querySelectorAll('#mdLangTabs .subtab').forEach((b) => b.classList.toggle('active', b.dataset.mlang === mdModalLang));
+    const isEn = mdModalLang === 'en';
+    document.getElementById('mdTitleInputLabel').textContent = isEn ? 'Section Title (English)' : '區塊標題（繁體中文）';
+    document.getElementById('mdTitleInput').value = isEn ? editingPageDraft['title--en'] || '' : editingPageDraft.title || '';
+    const src = isEn ? editingPageDraft['contentMd--en'] || '' : editingPageDraft.contentMd || '';
+    document.getElementById('mdSourceTextarea').value = src;
+    document.getElementById('mdLivePreview').innerHTML = renderSafeMarkdown(src);
+  }
+  function captureMdModalFields() {
+    if (!editingPageDraft) return;
+    if (mdModalLang === 'en') {
+      editingPageDraft['title--en'] = document.getElementById('mdTitleInput').value;
+      editingPageDraft['contentMd--en'] = document.getElementById('mdSourceTextarea').value;
+    } else {
+      editingPageDraft.title = document.getElementById('mdTitleInput').value;
+      editingPageDraft.contentMd = document.getElementById('mdSourceTextarea').value;
+    }
+  }
+  function closeMdModal() { document.getElementById('mdModal').classList.add('hidden'); editingPageDraft = null; }
+
+  /* ==================== 3. MEMBERS & OFFICERS ==================== */
+  function renderOfficersTable(officers) {
+    return `
+      <table class="data-table">
+        <thead><tr><th>職稱</th><th>公開稱呼</th><th>備註</th></tr></thead>
+        <tbody>${(officers || []).map((o) => `
+          <tr>
+            <td><strong>${esc(currentLang === 'en' ? o.titleEn : o.titleZh)}</strong> <span style="color:var(--muted);font-size:11.5px;">(${esc(o.roleKey)})</span></td>
+            <td>${esc(o.displayName)} / ${esc(o.nameZh)}</td>
+            <td>${o.isAssistant ? '<span class="tag">副手</span>' : ''}${esc(o.note || '')}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+  }
+  function renderCurrentOfficersView() {
+    const info = cachedOverview?.info || {};
+    document.getElementById('curOffTermTag').textContent = info.currentTermId ? `任期 ${info.currentTermId}` : '-';
+    document.getElementById('curOfficersTableBox').innerHTML = renderOfficersTable(info.officers || []);
+  }
+  function renderPastOfficersView() {
+    const past = cachedOverview?.info?.pastOfficerTerms || [];
+    const box = document.getElementById('pastOfficersContainer');
+    if (past.length === 0) {
+      box.innerHTML = '<div class="card"><p style="color:var(--muted);">尚無前任幹部歸檔紀錄。</p></div>';
+      return;
+    }
+    box.innerHTML = past.map((term) => `
+      <div class="card">
+        <div class="card-head">
+          <h2>任期 ${esc(term.termId)}（${esc(term.termStart)} ~ ${esc(term.termEnd)}）</h2>
+          <span class="tag">已歸檔</span>
+        </div>
+        <div class="table-wrap">${renderOfficersTable(term.officers)}</div>
+      </div>`).join('');
+  }
+
+  async function loadMembersView() {
+    const isAdmin = hasMinRole('ADMIN');
+    document.getElementById('membersAdminSubtabs').classList.toggle('hidden', !isAdmin);
+    if (!isAdmin) currentMembersSub = 'directory';
+    document.querySelectorAll('#membersAdminSubtabs .subtab').forEach((b) => b.classList.toggle('active', b.dataset.msub === currentMembersSub));
+    document.getElementById('membersDirectoryPane').classList.toggle('hidden', currentMembersSub !== 'directory');
+    document.getElementById('membersManagePane').classList.toggle('hidden', currentMembersSub !== 'manage');
+
+    const mRes = await apiCall('view.member', { fileName: 'club-member-view.json' });
+    if (mRes.ok && mRes.data) {
+      cachedMemberView = mRes.data;
+      document.getElementById('currentPeriodTag').textContent = cachedMemberView.currentPeriod || '-';
+      renderMemberDirectoryTable();
+    }
+    if (isAdmin && currentMembersSub === 'manage') {
+      const rRes = await apiCall('club.roster.get');
+      if (rRes.ok && rRes.data) {
+        document.getElementById('adminMembersIndexBox').innerHTML = `
+          <table class="data-table">
+            <thead><tr><th>永久編號</th><th>英文名</th><th>中文名</th><th>造型</th></tr></thead>
+            <tbody>${(rRes.data.data.membersIndex || []).map((m) => `
+              <tr><td><code>${esc(m.memberId)}</code></td><td><strong>${esc(m.displayName)}</strong></td><td>${esc(m.nameZh)}</td><td>${esc(m.gender || '-')}</td></tr>`).join('')}
+            </tbody>
+          </table>`;
+      }
+    }
+  }
+  function renderMemberDirectoryTable() {
+    const q = (document.getElementById('memberSearchInput').value || '').trim().toLowerCase();
+    const list = (cachedMemberView?.activeMembers || []).filter((m) => !q || `${m.displayName} ${m.nameZh} ${m.pathwayProgress || ''} ${m.mentorName || ''}`.toLowerCase().includes(q));
+    document.getElementById('memberDirectoryTable').innerHTML = `
+      <table class="data-table">
+        <thead><tr><th>公開名稱</th><th>中文稱呼</th><th>Pathways</th><th>導師</th><th>狀態與標籤</th></tr></thead>
+        <tbody>${list.map((m) => {
+          const avHtml = m.avatarDataUrl ? `<img class="avatar-mini" src="${m.avatarDataUrl}" alt="" />` : '';
+          const leaveBadge = (m.onLeave || (m.leaveEventIds && m.leaveEventIds.length > 0))
+            ? `<span class="tag leave-chip" title="${esc(m.leaveNote || '')}">請假中</span>`
+            : '';
+          return `
+          <tr>
+            <td>${avHtml}<strong>${esc(m.displayName)}</strong></td><td>${esc(m.nameZh)}</td>
+            <td><span class="tag tag-pub">${esc(m.pathwayProgress || '-')}</span></td>
+            <td>${esc(m.mentorName || '-')}</td>
+            <td>${leaveBadge}${(m.tags || []).map((tg) => `<span class="tag ${tg === '#active' ? 'tag-active' : ''}">${esc(tg)}</span>`).join('')}</td>
+          </tr>`;
+        }).join('')}
+        </tbody>
+      </table>`;
+  }
+
+  /* ==================== 4. EVENTS (MEETINGS LIST + MODAL DETAIL/4-TAB EDITOR & OUTINGS) ==================== */
+  function showMmToast(msg, isError = false) {
+    const el = document.getElementById('mmToast');
+    el.style.display = 'block';
+    el.style.background = isError ? 'var(--err-bg)' : 'var(--ok-bg)';
+    el.style.color = isError ? 'var(--err)' : 'var(--ok)';
+    el.style.border = `1px solid ${isError ? '#fecaca' : '#bbf7d0'}`;
+    el.textContent = (isError ? '錯誤：' : '') + msg;
+  }
+  function clearMmToast() {
+    const el = document.getElementById('mmToast');
+    el.style.display = 'none';
+    el.textContent = '';
+  }
+
+  function resolveMeetingDisplayStatus(ev, nextPublishedId) {
+    if (ev.status === 'draft') return { code: 'DRAFT', label: '草稿', cls: 'tag-draft' };
+    if (ev.status === 'completed') return { code: 'DONE', label: '已舉行', cls: 'tag-done' };
+    if (ev.eventId === nextPublishedId) return { code: 'NEXT', label: '下次', cls: 'tag-next' };
+    const today = new Date().toISOString().slice(0, 10);
+    if (ev.date < today) return { code: 'DONE', label: '已舉行', cls: 'tag-done' };
+    return { code: 'NEXT', label: '下次', cls: 'tag-next' };
+  }
+
+  function resolveRawHostName(ev) {
+    if (ev.hostName) return ev.hostName;
+    if (ev.rolesSummary) {
+      const tm = ev.rolesSummary.find((r) => r.code === 'tm');
+      if (tm && tm.memberName) return tm.memberName;
+    }
+    const tmId = ev.roles?.tm;
+    if (tmId && cachedRoster?.membersIndex) {
+      const m = cachedRoster.membersIndex.find((x) => x.memberId === tmId);
+      if (m) return m.displayName;
+    }
+    return '待定';
+  }
+
+  async function loadMeetingsView() {
+    const canEdit = hasMinRole('EDITOR');
+    document.getElementById('btnNewEvent').classList.toggle('hidden', !canEdit);
+    document.getElementById('mfilterDraftBtn').classList.toggle('hidden', !canEdit);
+    if (!canEdit && currentMeetingFilter === 'DRAFT') currentMeetingFilter = 'ALL';
+
+    let rawMeetings = (cachedOverview?.events || []).filter((e) => e.type === 'meeting');
+    if (canEdit) {
+      const [evRes, dictRes, rosterRes] = await Promise.all([
+        apiCall('club.event.list'),
+        apiCall('club.dict.get'),
+        apiCall('club.roster.get')
+      ]);
+      if (dictRes.ok && dictRes.data) cachedDicts = dictRes.data.data;
+      if (rosterRes.ok && rosterRes.data) cachedRoster = rosterRes.data.data;
+      if (evRes.ok && evRes.data?.data?.events) {
+        cachedEvents = evRes.data.data.events.filter((e) => e.type === 'meeting');
+        rawMeetings = cachedEvents;
+      }
+    }
+
+    // 預設依日期由近到舊排序
+    const sorted = rawMeetings.slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    const today = new Date().toISOString().slice(0, 10);
+    const publishedList = sorted.filter((e) => e.status === 'published');
+    const upcomingPub = publishedList.filter((e) => e.date >= today).sort((a, b) => a.date.localeCompare(b.date));
+    const nextPublishedId = upcomingPub.length > 0 ? upcomingPub[0].eventId : (publishedList[0]?.eventId || null);
+
+    meetingDisplayList = sorted.map((ev) => ({
+      raw: ev,
+      eventId: ev.eventId,
+      meetingNo: ev.meetingNo,
+      date: ev.date,
+      startTime: ev.startTime,
+      statusInfo: resolveMeetingDisplayStatus(ev, nextPublishedId),
+      hostName: resolveRawHostName(ev),
+      theme: ev.theme || ev.title,
+      title: ev.title,
+      note: ev.note || ev.promoHook || '-'
+    }));
+
+    document.querySelectorAll('#meetingStatusFilters .subtab').forEach((b) => b.classList.toggle('active', b.dataset.mfilter === currentMeetingFilter));
+    renderMeetingsListTable();
+  }
+
+  function renderMeetingsListTable() {
+    const q = (document.getElementById('meetingSearchInput').value || '').trim().toLowerCase();
+    const list = meetingDisplayList.filter((m) => {
+      if (currentMeetingFilter !== 'ALL' && m.statusInfo.code !== currentMeetingFilter) return false;
+      if (!q) return true;
+      return `${m.date} ${m.statusInfo.label} ${m.hostName} ${m.theme} ${m.title} ${m.note}`.toLowerCase().includes(q);
+    });
+
+    const box = document.getElementById('meetingsTableBox');
+    if (list.length === 0) {
+      box.innerHTML = '<p style="color:var(--muted);padding:12px 0;">查無符合條件的例會場次。</p>';
+      return;
+    }
+
+    box.innerHTML = `
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>日期</th>
+            <th>狀態</th>
+            <th>主持人</th>
+            <th>主題</th>
+            <th>備註</th>
+          </tr>
+        </thead>
+        <tbody>${list.map((m) => `
+          <tr class="clickable-row" onclick="window._openMeetingModal('${esc(m.eventId)}')">
+            <td style="white-space:nowrap;">
+              <strong>${esc(m.date)}</strong>
+              <div style="font-size:11.5px;color:var(--muted);">${esc(m.startTime)} · #${esc(m.meetingNo)}</div>
+            </td>
+            <td style="white-space:nowrap;"><span class="tag ${m.statusInfo.cls}">${esc(m.statusInfo.label)}</span></td>
+            <td style="white-space:nowrap;"><strong>${esc(m.hostName)}</strong></td>
+            <td>
+              <strong>${esc(m.theme)}</strong>
+              ${m.title && m.title !== m.theme ? `<div style="font-size:12px;color:var(--muted);">${esc(m.title)}</div>` : ''}
+            </td>
+            <td style="color:var(--text-secondary);max-width:340px;">${esc(m.note)}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+  }
+
+  window._openMeetingModal = async function (eventId, startInEditMode = false) {
+    currentMeetingModalId = eventId;
+    currentMeetingEditMode = false;
+    currentArtifactMode = 'timeline';
+    mmOverrideAgendaLayoutId = '';
+    mmOverridePosterLayoutId = '';
+    clearMmToast();
+
+    document.getElementById('meetingModal').classList.remove('hidden');
+    document.getElementById('mmViewViewport').innerHTML = '<p style="color:var(--muted);">載入例會行程與成品中...</p>';
+    syncMeetingModalModeUI();
+
+    const [agRes, artRes] = await Promise.all([
+      apiCall('club.event.getAgenda', { eventId }),
+      apiCall('club.event.renderArtifacts', { eventId })
+    ]);
+
+    if (agRes.ok && agRes.data) {
+      currentMeetingAgendaView = agRes.data;
+      mmOverrideAgendaLayoutId = agRes.data.agendaLayoutId || 'agenda-edu';
+      mmOverridePosterLayoutId = agRes.data.posterLayoutId || 'poster-classic';
+    }
+    if (artRes.ok && artRes.data) {
+      currentArtifacts = artRes.data;
+    }
+
+    renderMeetingModalHeaderAndView();
+    if (startInEditMode && hasMinRole('EDITOR')) {
+      enterMeetingEditMode('basic');
+    }
+  };
+
+  function closeMeetingModal() {
+    document.getElementById('meetingModal').classList.add('hidden');
+    currentMeetingModalId = null;
+    currentMeetingEditMode = false;
+    clearMmToast();
+  }
+
+  function syncMeetingModalModeUI() {
+    const canEdit = hasMinRole('EDITOR');
+    document.getElementById('meetingViewMode').classList.toggle('hidden', currentMeetingEditMode);
+    document.getElementById('meetingEditMode').classList.toggle('hidden', !currentMeetingEditMode);
+    document.getElementById('mmEditModePill').classList.toggle('hidden', !currentMeetingEditMode);
+    document.getElementById('btnEnterMeetingEdit').classList.toggle('hidden', !canEdit || currentMeetingEditMode);
+    document.getElementById('btnCancelMeetingEdit').classList.toggle('hidden', !currentMeetingEditMode);
+    document.getElementById('btnSaveEvent').classList.toggle('hidden', !currentMeetingEditMode);
+    document.getElementById('btnCloseMeetingModalFooter').classList.toggle('hidden', currentMeetingEditMode);
+    document.getElementById('mmFooterHint').textContent = currentMeetingEditMode
+      ? '儲存時將自動執行在籍檢查、講評錨點防呆與公開議程投影'
+      : (canEdit ? '您具備編輯權限，可點擊右上角「編輯」調整基本資訊、人員、時程與備註' : '唯讀檢視模式');
+  }
+
+  function renderMeetingModalHeaderAndView() {
+    const item = meetingDisplayList.find((m) => m.eventId === currentMeetingModalId);
+    const view = currentMeetingAgendaView;
+    const title = view ? `#${view.meetingNo} ${view.title}` : (item ? `#${item.meetingNo} ${item.title}` : currentMeetingModalId);
+    document.getElementById('mmTitle').textContent = title;
+    const badge = document.getElementById('mmStatusBadge');
+    if (item) {
+      badge.textContent = item.statusInfo.label;
+      badge.className = 'tag ' + item.statusInfo.cls;
+    }
+    const timeStr = view ? `${view.date} ${view.startTime} - ${view.endTime}（共 ${view.totalMinutes} 分鐘）` : (item ? `${item.date} ${item.startTime}` : '-');
+    document.getElementById('mmSubMeta').textContent = `${timeStr}${view?.venue ? ` ｜ ${view.venue.name}` : ''}`;
+
+    const host = view?.hostName || item?.hostName || '待定';
+    const note = view?.note || item?.note || '-';
+    document.getElementById('mmMetaSummary').innerHTML = `
+      <div><div class="m-label">日期與時間</div><div class="m-val">${esc(timeStr)}</div></div>
+      <div><div class="m-label">總主持人</div><div class="m-val">${esc(host)}</div></div>
+      <div><div class="m-label">當日主題</div><div class="m-val">${esc(view?.theme || item?.theme || '-')}</div></div>
+      <div><div class="m-label">備註</div><div class="m-val" style="font-weight:500;">${esc(note)}</div></div>
+    `;
+
+    document.querySelectorAll('#mmViewSubtabs .subtab').forEach((b) => b.classList.toggle('active', b.dataset.mvtab === currentArtifactMode));
+    renderMeetingViewViewport();
+  }
+
+  function syncMmLiveLayoutDropdown() {
+    const sel = document.getElementById('mmLiveLayoutSelect');
+    const catalog = cachedOverview?.info?.layouts;
+    if (!catalog) { sel.classList.add('hidden'); return; }
+    const isAgenda = currentArtifactMode === 'agendaHtml' || currentArtifactMode === 'agendaMarkdown';
+    const isPoster = currentArtifactMode === 'promoHtml';
+    if (!isAgenda && !isPoster) { sel.classList.add('hidden'); return; }
+    sel.classList.remove('hidden');
+    const list = isAgenda ? (catalog.agendaLayouts || []) : (catalog.posterLayouts || []);
+    const activeId = isAgenda ? mmOverrideAgendaLayoutId : mmOverridePosterLayoutId;
+    sel.innerHTML = list.map((l) => `<option value="${esc(l.layoutId)}"${l.layoutId === activeId ? ' selected' : ''}>版面：${esc(l.name)}</option>`).join('');
+  }
+
+  function renderMeetingViewViewport() {
+    const box = document.getElementById('mmViewViewport');
+    const isHtml = currentArtifactMode === 'agendaHtml' || currentArtifactMode === 'promoHtml';
+    const isText = currentArtifactMode === 'agendaMarkdown' || currentArtifactMode === 'socialPostText';
+    document.getElementById('btnMmOpenWindow').classList.toggle('hidden', !isHtml);
+    document.getElementById('btnMmCopyText').classList.toggle('hidden', !isText);
+    syncMmLiveLayoutDropdown();
+
+    if (currentArtifactMode === 'timeline') {
+      const timeline = currentMeetingAgendaView?.agendaTimeline || [];
+      if (timeline.length === 0) {
+        box.innerHTML = '<p style="color:var(--muted);">尚未安排行程區塊。</p>';
+        return;
+      }
+      box.innerHTML = `
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>時間</th><th>時長</th><th>議程項目</th><th>規格</th><th>負責人員</th><th>備註／演講目的</th></tr></thead>
+            <tbody>${timeline.map((b) => `
+              <tr>
+                <td style="white-space:nowrap;font-weight:600;color:var(--navy);">${esc(b.startTime)} - ${esc(b.endTime)}</td>
+                <td style="white-space:nowrap;">${esc(b.durationMin)}m</td>
+                <td>
+                  <strong>${esc(b.title)}</strong>
+                  ${(b.tags || []).map((tg) => `<span class="tag">${esc(tg)}</span>`).join('')}
+                </td>
+                <td style="white-space:nowrap;">${esc(b.spec || '-')}</td>
+                <td style="white-space:nowrap;">${esc((b.leadNames || []).join(', ') || '-')}</td>
+                <td style="font-size:12.5px;color:var(--text-secondary);">${esc(b.detailSummary || '-')}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>`;
+      return;
+    }
+
+    if (!currentArtifacts) {
+      box.innerHTML = '<p style="color:var(--muted);">尚無成品預覽資料。</p>';
+      return;
+    }
+    if (isHtml) {
+      const iframe = document.createElement('iframe');
+      iframe.className = 'preview-frame';
+      iframe.style.height = '58vh';
+      iframe.srcdoc = currentArtifacts[currentArtifactMode];
+      box.innerHTML = '';
+      box.appendChild(iframe);
+    } else {
+      box.innerHTML = `<pre class="code-box">${esc(currentArtifacts[currentArtifactMode] || '')}</pre>`;
+    }
+  }
+
+  function enterMeetingEditMode(initialTab = 'basic') {
+    const ev = cachedEvents.find((e) => e.eventId === currentMeetingModalId);
+    if (!ev) {
+      showMmToast('找不到例會原始主檔，請確認權限', true);
+      return;
+    }
+    currentMeetingEditMode = true;
+    clearMmToast();
+    syncMeetingModalModeUI();
+
+    // 填充 4 頁籤資料
+    document.getElementById('evMeetingNo').value = ev.meetingNo ?? '';
+    document.getElementById('evStatus').value = ev.status || 'draft';
+    document.getElementById('evDate').value = ev.date || '';
+    document.getElementById('evStartTime').value = ev.startTime || '19:00';
+    document.getElementById('evTitleZh').value = ev.title || '';
+    document.getElementById('evTitleEn').value = ev['title--en'] || '';
+    document.getElementById('evTheme').value = ev.theme || '';
+    document.getElementById('evThemeEn').value = ev.themeEn || '';
+    document.getElementById('evTags').value = (ev.tags || []).join(' ');
+
+    document.getElementById('evVenueId').innerHTML =
+      '<option value="">（自動帶入常駐場地）</option>' +
+      (cachedDicts?.venues || []).map((v) => `<option value="${esc(v.venueId)}">${esc(v.name)}</option>`).join('');
+    document.getElementById('evVenueId').value = ev.venueId || '';
+
+    const evRoles = ev.roles || {};
+    document.getElementById('eventRolesGrid').innerHTML = [
+      ['tm', '總主持人 (tm)'], ['ttm', '即席問答主持 (ttm)'], ['tte', '即席問答講評 (tte)'],
+      ['ge', '總講評 (ge)'], ['ti', '計時員 (ti)'], ['ah', '贅字官 (ah)'], ['ga', '語法官 (ga)']
+    ]
+      .map(([c, l]) => `<div class="field"><label>${esc(l)}</label><select class="ev-role-select" data-role="${c}">${buildMemberSelectOptions(evRoles[c] || '', '（未指派）')}</select></div>`)
+      .join('');
+
+    document.getElementById('evAwardSpeaker').innerHTML = buildMemberSelectOptions(ev.awards?.bestSpeakerId || '', '（未設定）');
+    document.getElementById('evAwardTT').value = ev.awards?.bestTableTopicsId || '';
+    document.getElementById('evAwardEval').innerHTML = buildMemberSelectOptions(ev.awards?.bestEvaluatorId || '', '（未設定）');
+
+    document.getElementById('addBlockTypeSelect').innerHTML =
+      (cachedDicts?.sectionDefs || []).map((s) => `<option value="${esc(s.sectionType)}">${esc(s.sectionType + ' — ' + (s.nameZh || s.name) + ' (' + s.defaultDurationMin + 'm)')}</option>`).join('') +
+      '<option value="custom">custom — 自訂環節 (5m)</option>';
+    editingBlocks = JSON.parse(JSON.stringify(ev.blocks || []));
+    renderAgendaBlocksEditor();
+
+    document.getElementById('evNote').value = ev.note || '';
+    document.getElementById('evPromoHook').value = ev.promoHook || '';
+    document.getElementById('evSignupUrl').value = ev.signupUrl || '';
+
+    // 填充版面設定頁籤
+    const catalog = cachedDicts?.layouts || cachedOverview?.info?.layouts || { agendaLayouts: [], posterLayouts: [] };
+    const agSel = document.getElementById('evAgendaLayoutId');
+    const poSel = document.getElementById('evPosterLayoutId');
+    agSel.innerHTML = (catalog.agendaLayouts || []).map((l) => `<option value="${esc(l.layoutId)}">${esc(l.name)}</option>`).join('');
+    poSel.innerHTML = (catalog.posterLayouts || []).map((l) => `<option value="${esc(l.layoutId)}">${esc(l.name)}</option>`).join('');
+    agSel.value = ev.agendaLayoutId || catalog.agendaLayouts?.[0]?.layoutId || '';
+    poSel.value = ev.posterLayoutId || catalog.posterLayouts?.[0]?.layoutId || '';
+    updateMeetingLayoutTabDescriptions();
+
+    switchMeetingEditTab(initialTab);
+  }
+
+  function updateMeetingLayoutTabDescriptions() {
+    const catalog = cachedDicts?.layouts || cachedOverview?.info?.layouts || { agendaLayouts: [], posterLayouts: [] };
+    const ag = (catalog.agendaLayouts || []).find((l) => l.layoutId === document.getElementById('evAgendaLayoutId').value);
+    const po = (catalog.posterLayouts || []).find((l) => l.layoutId === document.getElementById('evPosterLayoutId').value);
+    document.getElementById('evAgendaLayoutSummary').innerHTML = ag
+      ? `<div>${esc(ag.description)}</div><div style="margin-top:6px;">${ag.showPathway ? '<span class="tag tag-active">顯示 Pathways</span>' : '<span class="tag">隱藏 Pathways</span>'}${ag.showPurpose ? '<span class="tag tag-active">顯示目的</span>' : '<span class="tag">精簡目的</span>'}<span class="tag">${esc(ag.speechGroupLabel)}</span></div>`
+      : '';
+    document.getElementById('evPosterLayoutSummary').innerHTML = po
+      ? `<div>${esc(po.description)}</div><div style="margin-top:6px;">${po.showAvatar ? '<span class="tag tag-active">顯示個人頭像</span>' : '<span class="tag">隱藏頭像</span>'}${po.showEvaluator ? '<span class="tag tag-active">顯示講評員</span>' : '<span class="tag">聚焦講者</span>'}<span class="tag">${esc(po.badgeText)}</span></div>`
+      : '';
+  }
+
+  function switchMeetingEditTab(tabKey) {
+    currentMeetingEditTab = tabKey;
+    document.querySelectorAll('#mmEditTabs .edit-tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.metab === tabKey));
+    document.querySelectorAll('.mm-edit-pane').forEach((p) => p.classList.toggle('hidden', p.id !== 'mEditTab-' + tabKey));
+  }
+
+  async function loadOutingsView() {
+    const canEdit = hasMinRole('EDITOR');
+    document.getElementById('btnNewOuting').classList.toggle('hidden', !canEdit);
+    let outings = (cachedOverview?.events || []).filter((e) => e.type !== 'meeting' || (e.tags || []).includes('#outing'));
+    if (canEdit) {
+      const allRes = await apiCall('club.event.list');
+      if (allRes.ok && allRes.data?.data?.events) {
+        outings = allRes.data.data.events.filter((e) => e.type !== 'meeting' || (e.tags || []).includes('#outing'));
+      }
+    }
+    const container = document.getElementById('outingsListContainer');
+    if (outings.length === 0) {
+      container.innerHTML = '<div class="card"><p style="color:var(--muted);">目前尚無分會出遊活動紀錄。</p></div>';
+      return;
+    }
+    container.innerHTML = outings.map((ev) => {
+      const blocks = ev.agendaTimeline || ev.blocks || [];
+      return `
+        <div class="card">
+          <div class="card-head">
+            <h2>${esc(ev.title)}</h2>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <span class="tag">${esc(ev.date)} ${esc(ev.startTime)}</span>
+              <span class="tag ${ev.status === 'draft' ? 'tag-draft' : 'tag-pub'}">${esc(ev.status)}</span>
+            </div>
+          </div>
+          ${ev.promoHook ? `<p style="font-size:13.5px;color:var(--text-secondary);margin-bottom:12px;">${esc(ev.promoHook)}</p>` : ''}
+          <table class="data-table">
+            <thead><tr><th>行程項目</th><th>時長</th><th>備註</th></tr></thead>
+            <tbody>${blocks.map((b) => `<tr><td><strong>${esc(b.title)}</strong></td><td>${esc(b.durationMin || 0)}m</td><td>${esc(b.detailSummary || b.note || '-')}</td></tr>`).join('')}</tbody>
+          </table>
+        </div>`;
+    }).join('');
+  }
+
+  function addMinsToHHMM(startTime, delta) {
+    const p = String(startTime || '19:00').split(':');
+    const total = (((Number(p[0] || 0) * 60 + Number(p[1] || 0) + Math.trunc(delta || 0)) % 1440) + 1440) % 1440;
+    return String(Math.floor(total / 60)).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0');
+  }
+  function buildMemberSelectOptions(selectedId, emptyLabel) {
+    const members = cachedRoster?.membersIndex || [];
+    const curPeriod = (cachedRoster?.membershipPeriods || []).find((p) => p.status === 'current');
+    const activeSet = new Set((curPeriod?.entries || []).filter((e) => (e.tags || []).includes('#active')).map((e) => e.memberId));
+    return [`<option value="">${esc(emptyLabel || '（未指定）')}</option>`]
+      .concat(members.map((m) => {
+        const inactive = activeSet.size > 0 && !activeSet.has(m.memberId) ? ' [非在籍]' : '';
+        const onLeave = (m.onLeave || (currentMeetingModalId && (m.leaveEventIds || []).includes(currentMeetingModalId))) ? ' [請假]' : '';
+        return `<option value="${esc(m.memberId)}"${m.memberId === selectedId ? ' selected' : ''}>${esc(m.displayName + ' (' + m.nameZh + ')' + inactive + onLeave)}</option>`;
+      }))
+      .join('');
+  }
+  function renderAgendaBlocksEditor() {
+    const container = document.getElementById('agendaBlocksEditor');
+    const startTime = document.getElementById('evStartTime').value || '19:00';
+    const pathways = cachedDicts?.pathways || []; const projects = cachedDicts?.projects || [];
+    const secDefMap = {}; (cachedDicts?.sectionDefs || []).forEach((s) => (secDefMap[s.sectionType] = s));
+    let cursorMin = 0;
+    container.innerHTML = editingBlocks.map((b, idx) => {
+      const dur = Math.max(0, Number(b.durationMin || 0)); const tags = Array.isArray(b.tags) ? b.tags : [];
+      const isPre = tags.includes('#pre-meeting') || b.sectionType === 'reception';
+      const isSp = b.sectionType === 'sp' || tags.includes('#speech') || tags.includes('#sharing');
+      const isEv = b.sectionType === 'ev' || (b.anchor && b.anchor.startsWith('ev-'));
+      const bStart = isPre ? addMinsToHHMM(startTime, -dur) : addMinsToHHMM(startTime, cursorMin);
+      const bEnd = isPre ? startTime : addMinsToHHMM(startTime, cursorMin + dur);
+      if (!isPre) cursorMin += dur;
+      const secDef = secDefMap[b.sectionType];
+      const defHint = secDef && secDef.defaultRole !== 'none' ? `自動 ${secDef.defaultRole}` : '未指定';
+      let extra = '';
+      if (isSp) {
+        const pwO = '<option value="">（#sharing 免填）</option>' + pathways.map((p) => `<option value="${esc(p.code)}"${p.code === b.pathway ? ' selected' : ''}>${esc(p.code + ' ' + p.nameZh)}</option>`).join('');
+        const prO = '<option value="">（#sharing 免填）</option>' + projects.map((p) => `<option value="${esc(p.level)}"${p.level === b.level ? ' selected' : ''}>${esc(p.level + ' ' + p.nameZh)}</option>`).join('');
+        extra = `<div class="block-extra-grid"><div class="field"><label>演講錨點</label><input type="text" value="${esc(b.anchor || '')}" onchange="window._updBlock(${idx},'anchor',this.value)" /></div><div class="field"><label>演講題目</label><input type="text" value="${esc(b.speechTitle || '')}" onchange="window._updBlock(${idx},'speechTitle',this.value)" /></div><div class="field"><label>Pathways</label><select onchange="window._updBlock(${idx},'pathway',this.value)">${pwO}</select></div><div class="field"><label>關卡</label><select onchange="window._updBlock(${idx},'level',this.value)">${prO}</select></div><div class="field"><label>計時燈號</label><input type="text" value="${esc(b.timing || '')}" placeholder="依關卡預設" onchange="window._updBlock(${idx},'timing',this.value)" /></div></div>`;
+      } else if (isEv) {
+        extra = `<div class="block-extra-grid"><div class="field"><label>講評錨點</label><input type="text" value="${esc(b.anchor || '')}" onchange="window._updBlock(${idx},'anchor',this.value)" /></div><div class="field"><label>對應演講錨點</label><input type="text" value="${esc(b.targetAnchor || '')}" onchange="window._updBlock(${idx},'targetAnchor',this.value)" /></div><div class="field"><label>燈號</label><input type="text" value="${esc(b.timing || '2-2.5-3')}" onchange="window._updBlock(${idx},'timing',this.value)" /></div></div>`;
+      } else {
+        extra = `<div class="block-extra-grid"><div class="field"><label>備註 / 出題方向</label><input type="text" value="${esc(b.topicTheme || b.note || '')}" onchange="window._updBlockNote(${idx},this.value)" /></div><div class="field"><label>每日一字 (WOTD)</label><input type="text" value="${esc(b.wotd || '')}" placeholder="選填" onchange="window._updBlock(${idx},'wotd',this.value)" /></div><div class="field"><label>標籤（空白分隔）</label><input type="text" value="${esc(tags.join(' '))}" onchange="window._updBlockTags(${idx},this.value)" /></div></div>`;
+      }
+      return `<div class="block-row-card ${isSp ? 'is-sp' : isEv ? 'is-ev' : isPre ? 'is-pre' : ''}"><div class="block-row-head"><span class="block-time-badge">${esc(bStart + ' - ' + bEnd)}</span><span class="tag">${esc(b.sectionType || 'custom')}</span><input type="text" style="flex:1;min-width:130px;" value="${esc(b.title || '')}" placeholder="環節名稱" onchange="window._updBlock(${idx},'title',this.value)" /><input type="text" style="width:52px;text-align:center;" value="${dur}" title="分鐘" onchange="window._updBlockDur(${idx},this.value)" /><span style="font-size:12px;color:var(--muted);">m</span><select style="min-width:140px;" onchange="window._updBlockLead(${idx},this.value)">${buildMemberSelectOptions(b.leadIds?.[0] || '', defHint)}</select><div class="block-actions"><button class="btn btn-outline btn-sm" onclick="window._moveBlock(${idx},-1)" type="button">▲</button><button class="btn btn-outline btn-sm" onclick="window._moveBlock(${idx},1)" type="button">▼</button><button class="btn btn-danger btn-sm" onclick="window._delBlock(${idx})" type="button">✕</button></div></div>${extra}</div>`;
+    }).join('');
+    const estEnd = addMinsToHHMM(startTime, cursorMin);
+    document.getElementById('mmScheduleSummaryText').textContent = `開會時間 ${startTime} → 預估結束 ${estEnd}（主行程 ${cursorMin} 分鐘，共 ${editingBlocks.length} 個環節）`;
+  }
+  window._updBlock = (i, f, v) => { if (editingBlocks[i]) editingBlocks[i][f] = String(v || '').trim() || undefined; };
+  window._updBlockDur = (i, v) => { if (editingBlocks[i]) { editingBlocks[i].durationMin = Math.max(0, parseInt(v, 10) || 0); renderAgendaBlocksEditor(); } };
+  window._updBlockLead = (i, id) => { if (editingBlocks[i]) editingBlocks[i].leadIds = id ? [id] : []; };
+  window._updBlockTags = (i, raw) => { if (editingBlocks[i]) { editingBlocks[i].tags = String(raw || '').split(/[\s,]+/).map((x) => x.trim()).filter(Boolean); renderAgendaBlocksEditor(); } };
+  window._updBlockNote = (i, val) => { if (!editingBlocks[i]) return; const c = String(val || '').trim(); if (editingBlocks[i].sectionType === 'tabletopic') editingBlocks[i].topicTheme = c || undefined; else editingBlocks[i].note = c || undefined; };
+  window._moveBlock = (i, d) => { const n = i + d; if (n < 0 || n >= editingBlocks.length) return; [editingBlocks[i], editingBlocks[n]] = [editingBlocks[n], editingBlocks[i]]; renderAgendaBlocksEditor(); };
+  window._delBlock = (i) => { editingBlocks.splice(i, 1); renderAgendaBlocksEditor(); };
+
+  /* ==================== 4c. LAYOUT TEMPLATES (EDITOR+) ==================== */
+  async function loadLayoutsView() {
+    const dRes = await apiCall('club.dict.get');
+    if (dRes.ok && dRes.data?.data) cachedDicts = dRes.data.data;
+    renderLayoutsView();
+  }
+
+  function getLayoutListByKind(kind) {
+    const catalog = cachedDicts?.layouts || cachedOverview?.info?.layouts || { agendaLayouts: [], posterLayouts: [] };
+    return kind === 'poster' ? (catalog.posterLayouts || []) : (catalog.agendaLayouts || []);
+  }
+
+  function renderLayoutsView() {
+    document.querySelectorAll('#layoutKindTabs .subtab').forEach((b) => b.classList.toggle('active', b.dataset.lkind === currentLayoutKind));
+    const list = getLayoutListByKind(currentLayoutKind);
+    if (list.length > 0 && !list.some((x) => x.layoutId === selectedLayoutId)) {
+      selectedLayoutId = list[0].layoutId;
+    }
+
+    document.getElementById('layoutsCardsGrid').innerHTML = list.map((l) => {
+      const active = l.layoutId === selectedLayoutId ? ' selected' : '';
+      const chips = currentLayoutKind === 'agenda'
+        ? `${l.showPathway ? '<span class="tag tag-active">顯示 Pathways</span>' : '<span class="tag">隱藏 Pathways</span>'}${l.showPurpose ? '<span class="tag tag-active">顯示目的</span>' : '<span class="tag">精簡目的</span>'}<span class="tag">${esc(l.themeStyle)}</span>`
+        : `${l.showAvatar ? '<span class="tag tag-active">講者個人頭像</span>' : '<span class="tag">純文字</span>'}${l.showEvaluator ? '<span class="tag tag-active">顯示講評員</span>' : '<span class="tag">聚焦講者</span>'}<span class="tag">${esc(l.themeStyle)}</span>`;
+      return `
+        <div class="layout-card${active}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <strong style="font-size:14.5px;color:var(--navy);">${esc(l.name)}</strong>
+            <code>${esc(l.layoutId)}</code>
+          </div>
+          <div style="font-size:12.5px;color:var(--muted);">${esc(l.description || '')}</div>
+          <div>${chips}</div>
+          <div style="margin-top:4px;">
+            <button class="btn btn-outline btn-sm" onclick="window._selectLayoutEdit('${esc(l.layoutId)}')" type="button">編輯此版面</button>
+          </div>
+        </div>`;
+    }).join('');
+
+    const target = list.find((x) => x.layoutId === selectedLayoutId) || list[0];
+    fillLayoutEditor(target);
+  }
+
+  window._selectLayoutEdit = (layoutId) => {
+    selectedLayoutId = layoutId;
+    renderLayoutsView();
+  };
+
+  function fillLayoutEditor(item) {
+    const isAgenda = currentLayoutKind === 'agenda';
+    document.getElementById('layoutEditorKindTag').textContent = isAgenda ? '議程版面 (agenda)' : '海報版面 (poster)';
+    document.getElementById('layoutEditorTitle').textContent = item ? `編輯版面：${item.name}` : '新增自訂版面';
+    document.getElementById('lyId').value = item?.layoutId || '';
+    document.getElementById('lyName').value = item?.name || '';
+    document.getElementById('lyDesc').value = item?.description || '';
+
+    const styleSel = document.getElementById('lyStyle');
+    styleSel.innerHTML = isAgenda
+      ? '<option value="classic">classic（標準教育海軍藍）</option><option value="theme-focus">theme-focus（主題強化酒紅金）</option>'
+      : '<option value="classic-split">classic-split（經典雙色分區）</option><option value="theme-hero">theme-hero（主題焦點大字）</option>';
+    styleSel.value = item?.themeStyle || (isAgenda ? 'classic' : 'classic-split');
+
+    const flags = isAgenda
+      ? [
+          ['showPathway', '顯示 Pathways 代碼與關卡', item?.showPathway ?? true],
+          ['showPurpose', '顯示演講專案目的說明', item?.showPurpose ?? true],
+          ['showThemeHighlight', '強化顯示主題橫幅與 WOTD', item?.showThemeHighlight ?? true],
+          ['showRolesSummary', '顯示底部會議角色總表', item?.showRolesSummary ?? true],
+          ['showTimerRef', '顯示底部計時員速查表', item?.showTimerRef ?? true],
+          ['showPreMeeting', '顯示會前報到交流時段', item?.showPreMeeting ?? true]
+        ]
+      : [
+          ['showAvatar', '顯示講者個人頭像（優先上傳照片）', item?.showAvatar ?? true],
+          ['showEvaluator', '顯示講者對應個人講評員', item?.showEvaluator ?? true],
+          ['showHighlights', '顯示特別亮點區塊', item?.showHighlights ?? true],
+          ['showRolesFooter', '顯示底部功能角色列', item?.showRolesFooter ?? true]
+        ];
+    document.getElementById('layoutFlagsGrid').innerHTML = flags
+      .map(([k, lbl, val]) => `<label class="check-item"><input type="checkbox" class="ly-flag" data-flag="${k}"${val ? ' checked' : ''} /><span>${esc(lbl)}</span></label>`)
+      .join('');
+
+    const labels = isAgenda
+      ? [
+          ['speechGroupLabel', '備稿演講區標頭字樣', item?.speechGroupLabel || 'Prepared Speech'],
+          ['evalGroupLabel', '講評環節區標頭字樣', item?.evalGroupLabel || 'General Evaluation Session'],
+          ['footerText', '頁尾說明字樣', item?.footerText || 'Demo Speaking Club']
+        ]
+      : [
+          ['badgeText', '左上角圓徽章字樣', item?.badgeText || 'SPEAKING CLUB'],
+          ['ctaText', '底部行動呼籲字樣 (CTA)', item?.ctaText || 'All Guests Welcome!']
+        ];
+    document.getElementById('layoutLabelsGrid').innerHTML = labels
+      .map(([k, lbl, val]) => `<div class="field"><label>${esc(lbl)}</label><input type="text" class="ly-label" data-lkey="${k}" value="${esc(val)}" /></div>`)
+      .join('');
+  }
+
+  /* ==================== 5. PERSONAL SETTINGS (AVATAR, DISPLAY NAME, LEAVE & PATHWAYS) ==================== */
+  async function renderPersonalSettingsView() {
+    document.querySelectorAll('#personalSubtabs .subtab').forEach((b) => b.classList.toggle('active', b.dataset.psub === currentPersonalSub));
+    document.getElementById('personalProfilePane').classList.toggle('hidden', currentPersonalSub !== 'profile');
+    document.getElementById('personalPathwaysPane').classList.toggle('hidden', currentPersonalSub !== 'pathways');
+
+    const u = DEMO_USERS[currentRole] || DEMO_USERS.GUEST;
+    document.getElementById('personalIdentityBox').innerHTML = `
+      <div><strong>系統帳號：</strong>${esc(u.name)}</div>
+      <div><strong>登入信箱：</strong><code>${esc(u.email)}</code></div>
+      <div><strong>系統角色：</strong><span class="role-chip ${u.cls}">${esc(currentRole)}</span></div>
+      <div><strong>權限範圍：</strong>${hasMinRole('ADMIN') ? '會內管理員（完整管理與系統設定權限）' : hasMinRole('EDITOR') ? '會內協作編輯者（可編輯分會資訊、例會與版面設計，不顯示敏感資料）' : '授權會員（可更新個人頭像／顯示名稱／請假，並檢視分會資訊與例會）'}</div>`;
+
+    if (currentPersonalSub === 'profile') {
+      await loadSelfProfileForm();
+    } else {
+      renderPathwaysContent();
+    }
+  }
+
+  async function loadSelfProfileForm() {
+    const [pRes, mRes] = await Promise.all([
+      apiCall('club.profile.getSelf'),
+      apiCall('view.member', { fileName: 'club-member-view.json' })
+    ]);
+    if (mRes.ok && mRes.data) cachedMemberView = mRes.data;
+    if (!pRes.ok || !pRes.data) {
+      document.getElementById('selfProfileMemberTag').textContent = '未綁定會員';
+      return;
+    }
+    cachedSelfProfile = pRes.data;
+    pendingSelfAvatarDataUrl = cachedSelfProfile.avatarDataUrl || '';
+    document.getElementById('selfProfileMemberTag').textContent = `${cachedSelfProfile.displayName} (${cachedSelfProfile.nameZh})`;
+    document.getElementById('selfDisplayName').value = cachedSelfProfile.displayName || '';
+    document.getElementById('selfNameZh').value = cachedSelfProfile.nameZh || '';
+    document.getElementById('selfGender').value = cachedSelfProfile.gender || 'f';
+    document.getElementById('selfOnLeaveCheck').checked = Boolean(cachedSelfProfile.onLeave);
+    document.getElementById('selfLeaveNote').value = cachedSelfProfile.leaveNote || '';
+    renderSelfAvatarPreview();
+
+    const leaveSet = new Set(cachedSelfProfile.leaveEventIds || []);
+    const upcoming = (cachedMemberView?.upcomingSchedules || []).filter((s) => s.status !== 'completed');
+    document.getElementById('selfLeaveEventsGrid').innerHTML = upcoming.length > 0
+      ? upcoming.map((s) => `<label class="check-item"><input type="checkbox" class="self-leave-ev" value="${esc(s.eventId)}"${leaveSet.has(s.eventId) ? ' checked' : ''} /><span>${esc(s.date)} #${s.meetingNo} ${esc(s.title)}</span></label>`).join('')
+      : '<span style="font-size:12px;color:var(--muted);">目前尚無未來場次</span>';
+  }
+
+  function renderSelfAvatarPreview() {
+    const box = document.getElementById('selfAvatarPreview');
+    if (pendingSelfAvatarDataUrl) {
+      box.innerHTML = `<img src="${pendingSelfAvatarDataUrl}" alt="Avatar Preview" />`;
+    } else {
+      const name = document.getElementById('selfDisplayName').value || cachedSelfProfile?.displayName || '?';
+      box.textContent = name.slice(0, 1).toUpperCase();
+    }
+  }
+
+  function compressImageToAvatarDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('讀取圖片失敗'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('無效的圖片格式'));
+        img.onload = () => {
+          const size = 160;
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+          resolve(canvas.toDataURL('image/jpeg', 0.82));
+        };
+        img.src = String(reader.result || '');
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+  function renderPathwaysContent() {
+    const pathways = cachedOverview?.info?.pathways || [];
+    const projects = cachedOverview?.info?.projects || [];
+    document.getElementById('pathwaysCountTag').textContent = `${pathways.length} Tracks`;
+    document.getElementById('pathwaysGrid').innerHTML = pathways.map((pw) => `<div class="pathway-card"><div class="pw-code">${esc(pw.code)}</div><div class="pw-zh">${esc(pw.nameZh)}</div><div class="pw-en">${esc(pw.name)}</div></div>`).join('');
+    const q = (document.getElementById('pathwaySearchInput').value || '').trim().toLowerCase();
+    const filtered = projects.filter((pr) => (selectedProjectLevel === 'ALL' || pr.level.startsWith(selectedProjectLevel)) && (!q || `${pr.level} ${pr.name} ${pr.nameZh} ${pr.timing} ${pr.purpose}`.toLowerCase().includes(q)));
+    document.getElementById('projectsSearchTable').innerHTML = `
+      <table class="data-table">
+        <thead><tr><th>關卡</th><th>專案名稱</th><th>計時燈號</th><th>專案目的</th></tr></thead>
+        <tbody>${filtered.map((pr) => {
+          const pts = (pr.timing || '').split('-');
+          const sig = pts.length === 3 ? `<span class="signal-dot dot-g"></span>${esc(pts[0])}' &nbsp;<span class="signal-dot dot-y"></span>${esc(pts[1])}' &nbsp;<span class="signal-dot dot-r"></span>${esc(pts[2])}'` : `<code>${esc(pr.timing)}</code>`;
+          return `<tr><td><code>${esc(pr.level)}</code></td><td><strong>${esc(pr.nameZh)}</strong><div style="font-size:12px;color:var(--muted);">${esc(pr.name)}</div></td><td style="white-space:nowrap;">${sig}</td><td>${esc(pr.purpose)}</td></tr>`;
+        }).join('')}</tbody>
+      </table>`;
+  }
+
+  /* ==================== 6. SYSTEM SETTINGS, GUESTS, AUDIT (ADMIN+) ==================== */
+  async function loadSettingsGeneralView() {
+    const [mRes, aRes, dRes] = await Promise.all([apiCall('system.getMetrics'), apiCall('analytics.summary'), apiCall('club.dict.get')]);
+    if (!mRes.ok) return;
+    const m = mRes.data; const c = aRes.ok && aRes.data?.counters ? aRes.data.counters : {};
+    document.getElementById('settingsStats').innerHTML = `
+      <div class="stat-card"><div class="label">唯讀維護模式</div><div class="value">${m.readOnlyMode ? '開啟' : '關閉'}</div></div>
+      <div class="stat-card"><div class="label">待備份標記</div><div class="value">${m.dirtyFlag ? '有異動' : '乾淨'}</div></div>
+      <div class="stat-card"><div class="label">今日 API 請求</div><div class="value">${c['api.requests'] || 0}</div></div>
+      <div class="stat-card"><div class="label">寄信剩餘配額</div><div class="value">${m.remainingMailQuota}</div></div>`;
+    const roBtn = document.getElementById('btnToggleReadOnly');
+    roBtn.textContent = m.readOnlyMode ? '關閉唯讀維護模式' : '開啟唯讀維護模式';
+    roBtn.disabled = currentRole !== 'OWNER';
+    const d = dRes.ok && dRes.data?.data ? dRes.data.data : null;
+    if (d) {
+      document.getElementById('settingsVenuesBox').innerHTML = `<table class="data-table"><thead><tr><th>代號</th><th>場地</th><th>標籤</th></tr></thead><tbody>${(d.venues || []).map((v) => `<tr><td><code>${esc(v.venueId)}</code></td><td><strong>${esc(v.name)}</strong><div style="font-size:12px;color:var(--muted);">${esc(v.address)}</div></td><td>${(v.tags || []).map((tg) => `<span class="tag ${tg === '#active' ? 'tag-active' : ''}">${esc(tg)}</span>`).join('')}</td></tr>`).join('')}</tbody></table>`;
+      document.getElementById('settingsSectionsBox').innerHTML = `<table class="data-table"><thead><tr><th>類型</th><th>預設名稱</th><th>時長</th><th>帶入</th></tr></thead><tbody>${(d.sectionDefs || []).map((s) => `<tr><td><code>${esc(s.sectionType)}</code></td><td>${esc(s.name)}</td><td>${s.defaultDurationMin}m</td><td><code>${esc(s.defaultRole)}</code></td></tr>`).join('')}</tbody></table>`;
+      document.getElementById('uiConfigJsonPreview').textContent = JSON.stringify(d.uiConfig || {}, null, 2);
+    }
+  }
+  async function loadGuestsView() {
+    const res = await apiCall('club.guest.list');
+    if (!res.ok) return;
+    document.getElementById('guestsListBox').innerHTML = `<table class="data-table"><thead><tr><th>代碼</th><th>場次</th><th>公開名稱</th><th>來源與聯絡參考</th><th>內部跟進備註</th></tr></thead><tbody>${(res.data?.guests || []).map((g) => `<tr><td><code>${esc(g.guestId)}</code></td><td><code>${esc(g.eventId)}</code></td><td><strong>${esc(g.publicName)}</strong><div style="font-size:11.5px;color:var(--muted);">${esc(g.internalLabel)}</div></td><td>${esc(g.source)}<div style="font-size:11.5px;color:var(--muted);">${esc(g.contactRef || '')}</div></td><td>${esc(g.followUp || '-')}</td></tr>`).join('')}</tbody></table>`;
+  }
+  async function loadAuditView() {
+    const res = await apiCall('audit.list', { limit: 60 });
+    if (!res.ok) return;
+    cachedAuditLogs = Array.isArray(res.data) ? res.data : [];
+    renderAuditTable();
+  }
+  function renderAuditTable() {
+    const q = (document.getElementById('auditSearchInput').value || '').trim().toLowerCase();
+    const list = cachedAuditLogs.filter((l) => !q || `${l.ts || ''} ${l.action || ''} ${l.actor || ''} ${l.resourceKey || ''}`.toLowerCase().includes(q));
+    document.getElementById('auditTableBox').innerHTML = `<table class="data-table"><thead><tr><th>時間 (UTC)</th><th>動作</th><th>操作者</th><th>資源／目標</th></tr></thead><tbody>${list.map((l) => `<tr><td style="white-space:nowrap;font-size:12px;">${esc((l.ts || '').replace('T', ' ').slice(0, 19))}</td><td><code>${esc(l.action)}</code></td><td>${esc(l.actor || '-')}</td><td style="font-size:12px;">${esc(l.resourceKey || l.targetEmail || l.deviceId || '-')}</td></tr>`).join('')}</tbody></table>`;
+  }
+
+  /* ==================== EVENTS & HANDLERS ==================== */
+  window._switchDemoRole = (role) => { currentRole = role; document.getElementById('roleSelect').value = role; bootstrapAndRender(); };
+  document.getElementById('btnMenuToggle').addEventListener('click', () => { if (isMobile()) mobileMenuOpen = !mobileMenuOpen; else desktopMenuOpen = !desktopMenuOpen; syncMenuVisibility(); });
+  document.getElementById('menuBackdrop').addEventListener('click', () => { mobileMenuOpen = false; syncMenuVisibility(); });
+  window.addEventListener('resize', syncMenuVisibility);
+  document.getElementById('roleSelect').addEventListener('change', (e) => { currentRole = e.target.value; bootstrapAndRender(); });
+  const toggleLang = () => { currentLang = currentLang === 'zh-TW' ? 'en' : 'zh-TW'; bootstrapAndRender(); };
+  document.getElementById('btnLangToggle').addEventListener('click', toggleLang);
+  document.getElementById('btnPersonalLangSwitch').addEventListener('click', toggleLang);
+
+  const userPopover = document.getElementById('userPopover');
+  document.getElementById('btnUserCapsule').addEventListener('click', (e) => { e.stopPropagation(); userPopover.classList.toggle('hidden'); });
+  document.addEventListener('click', (e) => { if (!userPopover.contains(e.target)) userPopover.classList.add('hidden'); });
+  document.getElementById('btnRefreshData').addEventListener('click', () => { userPopover.classList.add('hidden'); bootstrapAndRender(); });
+  const toggleInspector = () => {
+    inspectorVisible = !inspectorVisible;
+    document.getElementById('apiInspectorCard').classList.toggle('hidden', !inspectorVisible);
+    document.getElementById('inspectorBadge').textContent = inspectorVisible ? 'ON' : 'OFF';
+    userPopover.classList.add('hidden');
+  };
+  document.getElementById('btnToggleInspector').addEventListener('click', toggleInspector);
+  document.getElementById('btnPersonalInspectorToggle').addEventListener('click', toggleInspector);
+  document.getElementById('btnCloseInspector').addEventListener('click', toggleInspector);
+  document.getElementById('btnResetDemo').addEventListener('click', async () => { userPopover.classList.add('hidden'); const r = await apiCall('demo.reset', {}, 'OWNER'); showToast(r.message || '已重置', !r.ok); await bootstrapAndRender(); });
+
+  // Markdown Modal
+  document.querySelectorAll('#mdLangTabs .subtab').forEach((b) => b.addEventListener('click', () => { captureMdModalFields(); mdModalLang = b.dataset.mlang; syncMdModalFields(); }));
+  document.getElementById('mdSourceTextarea').addEventListener('input', (e) => { document.getElementById('mdLivePreview').innerHTML = renderSafeMarkdown(e.target.value); });
+  document.getElementById('btnCloseMdModal').addEventListener('click', closeMdModal);
+  document.getElementById('btnCancelMdModal').addEventListener('click', closeMdModal);
+  document.getElementById('btnImportMdFile').addEventListener('click', () => document.getElementById('mdFileImportInput').click());
+  document.getElementById('mdFileImportInput').addEventListener('change', (e) => {
+    const file = e.target.files?.[0]; if (!file) return;
+    const r = new FileReader();
+    r.onload = () => { document.getElementById('mdSourceTextarea').value = String(r.result || ''); document.getElementById('mdLivePreview').innerHTML = renderSafeMarkdown(r.result || ''); showToast(`已匯入 ${file.name}`); };
+    r.readAsText(file, 'utf-8'); e.target.value = '';
+  });
+  document.getElementById('btnExportMdFile').addEventListener('click', () => {
+    if (!editingPageDraft) return; captureMdModalFields();
+    const txt = mdModalLang === 'en' ? editingPageDraft['contentMd--en'] : editingPageDraft.contentMd;
+    const blob = new Blob([txt || ''], { type: 'text/markdown;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${editingPageDraft.slug}.${mdModalLang}.md`; a.click(); URL.revokeObjectURL(a.href);
+  });
+  document.getElementById('btnSaveMdModal').addEventListener('click', async () => {
+    if (!editingPageDraft) return; captureMdModalFields();
+    const res = await apiCall('club.page.upsert', { page: editingPageDraft });
+    showToast(res.ok ? `已儲存「${editingPageDraft.title}」並同步投影` : `${res.code}: ${res.message}`, !res.ok);
+    if (res.ok) { closeMdModal(); await bootstrapAndRender(); }
+  });
+
+  // Subtabs & Filters
+  document.querySelectorAll('#membersAdminSubtabs .subtab').forEach((b) => b.addEventListener('click', () => { currentMembersSub = b.dataset.msub; loadMembersView(); }));
+  document.getElementById('memberSearchInput').addEventListener('input', renderMemberDirectoryTable);
+
+  // Meetings List Filters & Meeting Modal Events
+  document.getElementById('meetingSearchInput').addEventListener('input', renderMeetingsListTable);
+  document.querySelectorAll('#meetingStatusFilters .subtab').forEach((b) => b.addEventListener('click', () => {
+    currentMeetingFilter = b.dataset.mfilter;
+    document.querySelectorAll('#meetingStatusFilters .subtab').forEach((x) => x.classList.toggle('active', x === b));
+    renderMeetingsListTable();
+  }));
+  document.getElementById('btnCloseMeetingModal').addEventListener('click', closeMeetingModal);
+  document.getElementById('btnCloseMeetingModalFooter').addEventListener('click', closeMeetingModal);
+  document.getElementById('btnEnterMeetingEdit').addEventListener('click', () => enterMeetingEditMode('basic'));
+  document.getElementById('btnCancelMeetingEdit').addEventListener('click', () => {
+    currentMeetingEditMode = false;
+    clearMmToast();
+    syncMeetingModalModeUI();
+  });
+  document.querySelectorAll('#mmViewSubtabs .subtab').forEach((b) => b.addEventListener('click', () => {
+    currentArtifactMode = b.dataset.mvtab;
+    document.querySelectorAll('#mmViewSubtabs .subtab').forEach((x) => x.classList.toggle('active', x === b));
+    renderMeetingViewViewport();
+  }));
+  document.getElementById('mmLiveLayoutSelect').addEventListener('change', async (e) => {
+    if (!currentMeetingModalId) return;
+    if (currentArtifactMode === 'promoHtml') mmOverridePosterLayoutId = e.target.value;
+    else mmOverrideAgendaLayoutId = e.target.value;
+    const res = await apiCall('club.event.renderArtifacts', {
+      eventId: currentMeetingModalId,
+      agendaLayoutId: mmOverrideAgendaLayoutId,
+      posterLayoutId: mmOverridePosterLayoutId
+    });
+    if (res.ok && res.data) {
+      currentArtifacts = res.data;
+      renderMeetingViewViewport();
+    }
+  });
+  document.querySelectorAll('#mmEditTabs .edit-tab-btn').forEach((b) => b.addEventListener('click', () => switchMeetingEditTab(b.dataset.metab)));
+  document.getElementById('evAgendaLayoutId').addEventListener('change', updateMeetingLayoutTabDescriptions);
+  document.getElementById('evPosterLayoutId').addEventListener('change', updateMeetingLayoutTabDescriptions);
+
+  // Layout Design Page Events
+  document.querySelectorAll('#layoutKindTabs .subtab').forEach((b) => b.addEventListener('click', () => {
+    currentLayoutKind = b.dataset.lkind;
+    selectedLayoutId = '';
+    renderLayoutsView();
+  }));
+  document.getElementById('btnNewLayoutPreset').addEventListener('click', () => {
+    selectedLayoutId = '';
+    fillLayoutEditor({
+      layoutId: `${currentLayoutKind}-custom-${Math.floor(Math.random() * 90 + 10)}`,
+      name: currentLayoutKind === 'agenda' ? '自訂議程版面' : '自訂海報版面',
+      description: '自訂呈現方式與欄位開關'
+    });
+    document.getElementById('layoutEditorCard').scrollIntoView({ behavior: 'smooth' });
+  });
+  document.getElementById('btnSaveLayoutPreset').addEventListener('click', async () => {
+    const layoutObj = {
+      layoutId: document.getElementById('lyId').value.trim(),
+      name: document.getElementById('lyName').value.trim(),
+      description: document.getElementById('lyDesc').value.trim(),
+      themeStyle: document.getElementById('lyStyle').value
+    };
+    document.querySelectorAll('#layoutFlagsGrid .ly-flag').forEach((cb) => { layoutObj[cb.dataset.flag] = cb.checked; });
+    document.querySelectorAll('#layoutLabelsGrid .ly-label').forEach((inp) => { layoutObj[inp.dataset.lkey] = inp.value.trim(); });
+    const res = await apiCall('club.layout.upsert', { kind: currentLayoutKind, layout: layoutObj });
+    showToast(res.ok ? `已儲存版面「${layoutObj.name}」，現在可在例會「版面設定」選用！` : `${res.code}: ${res.message}`, !res.ok);
+    if (res.ok) {
+      selectedLayoutId = layoutObj.layoutId;
+      const ovRes = await apiCall('club.public.overview');
+      if (ovRes.ok) cachedOverview = ovRes.data;
+      await loadLayoutsView();
+    }
+  });
+
+  // Personal Profile (Avatar, Display Name, Leave) Events
+  document.getElementById('btnUploadSelfAvatar').addEventListener('click', () => document.getElementById('selfAvatarFileInput').click());
+  document.getElementById('selfAvatarFileInput').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      pendingSelfAvatarDataUrl = await compressImageToAvatarDataUrl(file);
+      renderSelfAvatarPreview();
+      showToast('已載入並壓縮頭像圖片，請點「儲存個人設定」以套用至海報');
+    } catch (err) {
+      showToast(err.message || '頭像處理失敗', true);
+    }
+    e.target.value = '';
+  });
+  document.getElementById('btnClearSelfAvatar').addEventListener('click', () => {
+    pendingSelfAvatarDataUrl = '';
+    renderSelfAvatarPreview();
+  });
+  document.getElementById('btnSaveSelfProfile').addEventListener('click', async () => {
+    const leaveEventIds = [...document.querySelectorAll('.self-leave-ev:checked')].map((cb) => cb.value);
+    const res = await apiCall('club.profile.updateSelf', {
+      displayName: document.getElementById('selfDisplayName').value.trim(),
+      nameZh: document.getElementById('selfNameZh').value.trim(),
+      gender: document.getElementById('selfGender').value,
+      avatarDataUrl: pendingSelfAvatarDataUrl || '',
+      onLeave: document.getElementById('selfOnLeaveCheck').checked,
+      leaveEventIds,
+      leaveNote: document.getElementById('selfLeaveNote').value.trim()
+    });
+    showToast(res.ok ? '個人頭像、顯示名稱與請假設定已儲存，海報與排班名單已同步更新！' : `${res.code}: ${res.message}`, !res.ok);
+    if (res.ok) {
+      const ovRes = await apiCall('club.public.overview');
+      if (ovRes.ok) cachedOverview = ovRes.data;
+      await loadSelfProfileForm();
+    }
+  });
+  document.getElementById('btnMmOpenWindow').addEventListener('click', () => {
+    if (!currentArtifacts) return;
+    const w = window.open('', '_blank');
+    if (w) { w.document.open(); w.document.write(currentArtifactMode === 'promoHtml' ? currentArtifacts.promoHtml : currentArtifacts.agendaHtml); w.document.close(); }
+  });
+  document.getElementById('btnMmCopyText').addEventListener('click', async () => {
+    if (!currentArtifacts) return;
+    await navigator.clipboard.writeText(currentArtifacts[currentArtifactMode] || '');
+    showMmToast('已複製目前預覽文字到剪貼簿');
+  });
+
+  document.querySelectorAll('#personalSubtabs .subtab').forEach((b) => b.addEventListener('click', () => { currentPersonalSub = b.dataset.psub; renderPersonalSettingsView(); }));
+  document.querySelectorAll('#projectLevelFilters .subtab').forEach((b) => b.addEventListener('click', () => { selectedProjectLevel = b.dataset.lvl; document.querySelectorAll('#projectLevelFilters .subtab').forEach((x) => x.classList.toggle('active', x === b)); renderPathwaysContent(); }));
+  document.getElementById('pathwaySearchInput').addEventListener('input', renderPathwaysContent);
+  document.getElementById('auditSearchInput').addEventListener('input', renderAuditTable);
+  document.getElementById('btnReloadAudit').addEventListener('click', loadAuditView);
+
+  // Event & Outing Mutations
+  document.getElementById('evStartTime').addEventListener('change', renderAgendaBlocksEditor);
+  document.getElementById('btnAddBlock').addEventListener('click', () => {
+    const st = document.getElementById('addBlockTypeSelect').value || 'custom';
+    const def = (cachedDicts?.sectionDefs || []).find((s) => s.sectionType === st);
+    const blk = { blockId: 'blk-' + Date.now(), sectionType: st, title: st === 'ev' ? '' : (def?.name || '自訂環節'), durationMin: def?.defaultDurationMin || 5, tags: st === 'sp' ? ['#speech'] : st === 'ev' ? ['#ev'] : (def?.defaultTags ? def.defaultTags.slice() : []), leadIds: [] };
+    if (st === 'sp') { blk.anchor = 'sp-' + (editingBlocks.filter((b) => b.sectionType === 'sp').length + 1); blk.speechTitle = '新演講題目'; blk.pathway = 'PM'; blk.level = 'L1-2'; }
+    if (st === 'ev') { const n = editingBlocks.filter((b) => b.sectionType === 'ev').length + 1; blk.anchor = 'ev-' + n; blk.targetAnchor = 'sp-' + n; blk.timing = '2-2.5-3'; }
+    editingBlocks.push(blk); renderAgendaBlocksEditor();
+  });
+  document.getElementById('btnNewEvent').addEventListener('click', async () => {
+    const nextNo = cachedEvents.reduce((acc, e) => Math.max(acc, Number(e.meetingNo || 0)), 142) + 1;
+    const nextDate = '2027-02-15';
+    const nextId = `${nextDate}_M${nextNo}`;
+    const res = await apiCall('club.event.upsert', {
+      event: {
+        eventId: nextId, type: 'meeting', meetingNo: nextNo,
+        title: `第 ${nextNo} 次例會（新草稿）`, 'title--en': `Meeting #${nextNo} (Draft)`,
+        theme: '溝通與領導實戰', themeEn: 'Communication & Leadership',
+        date: nextDate, startTime: '19:00', venueId: null, roles: {}, tags: ['#bilingual'], status: 'draft',
+        note: '新建立之例會草稿，請於編輯模式補齊人員與時程',
+        blocks: [
+          { blockId: 'n0', sectionType: 'reception', title: 'Reception & Social', durationMin: 30, tags: ['#pre-meeting'], leadIds: [] },
+          { blockId: 'n1', sectionType: 'saa-opening', title: 'Meeting Opening', durationMin: 3, tags: [], leadIds: [] },
+          { blockId: 'n2', sectionType: 'president-opening', title: "President's Call Meeting to Order", durationMin: 3, tags: [], leadIds: [] },
+          { blockId: 'n3', sectionType: 'tm-opening', title: "Toastmaster's Prologue", durationMin: 4, tags: [], leadIds: [] },
+          { blockId: 'n4', sectionType: 'tabletopic', title: 'Table Topics', durationMin: 20, tags: ['#tabletopic'], leadIds: [] },
+          { blockId: 'n5', sectionType: 'president-closing', title: "President's Closing Remarks", durationMin: 3, tags: [], leadIds: [] }
+        ]
+      }
+    });
+    if (!res.ok) { showToast(`${res.code}: ${res.message}`, true); return; }
+    await loadMeetingsView();
+    window._openMeetingModal(nextId, true);
+  });
+  document.getElementById('btnNewOuting').addEventListener('click', async () => {
+    const nextId = `2027-04-18_OUT${Math.floor(Math.random() * 90 + 10)}`;
+    const res = await apiCall('club.event.upsert', { event: { eventId: nextId, type: 'special', meetingNo: 2, title: '春季分會出遊：森林健行與交流（草稿）', 'title--en': 'Spring Club Outing (Draft)', date: '2027-04-18', startTime: '09:00', tags: ['#outing'], status: 'draft', promoHook: '歡迎會友攜伴參加春季戶外交流活動！', blocks: [{ blockId: 'o1', sectionType: 'warmup', title: '集合破冰與出發', durationMin: 30, tags: ['#outing'], leadIds: [] }] } });
+    showToast(res.ok ? `已建立出遊活動草稿 ${nextId}` : `${res.code}: ${res.message}`, !res.ok);
+    if (res.ok) loadOutingsView();
+  });
+  document.getElementById('btnSaveEvent').addEventListener('click', async () => {
+    const orig = cachedEvents.find((e) => e.eventId === currentMeetingModalId); if (!orig) return;
+    const nextRoles = {}; document.querySelectorAll('.ev-role-select').forEach((s) => { if (s.value) nextRoles[s.dataset.role] = s.value; });
+    const updated = Object.assign({}, orig, {
+      meetingNo: Number(document.getElementById('evMeetingNo').value) || orig.meetingNo,
+      status: document.getElementById('evStatus').value,
+      date: document.getElementById('evDate').value,
+      startTime: document.getElementById('evStartTime').value,
+      title: document.getElementById('evTitleZh').value.trim(),
+      'title--en': document.getElementById('evTitleEn').value.trim(),
+      theme: document.getElementById('evTheme').value.trim(),
+      themeEn: document.getElementById('evThemeEn').value.trim(),
+      venueId: document.getElementById('evVenueId').value || null,
+      tags: document.getElementById('evTags').value.split(/[\s,]+/).map((x) => x.trim()).filter(Boolean),
+      roles: nextRoles,
+      awards: {
+        bestSpeakerId: document.getElementById('evAwardSpeaker').value || null,
+        bestTableTopicsId: document.getElementById('evAwardTT').value.trim() || null,
+        bestEvaluatorId: document.getElementById('evAwardEval').value || null
+      },
+      blocks: editingBlocks,
+      agendaLayoutId: document.getElementById('evAgendaLayoutId').value || 'agenda-edu',
+      posterLayoutId: document.getElementById('evPosterLayoutId').value || 'poster-classic',
+      note: document.getElementById('evNote').value.trim(),
+      promoHook: document.getElementById('evPromoHook').value.trim(),
+      signupUrl: document.getElementById('evSignupUrl').value.trim()
+    });
+    const res = await apiCall('club.event.upsert', { event: updated });
+    if (!res.ok) {
+      showMmToast(`${res.code}: ${res.message}`, true);
+      return;
+    }
+    const ovRes = await apiCall('club.public.overview');
+    if (ovRes.ok) cachedOverview = ovRes.data;
+    await loadMeetingsView();
+    await window._openMeetingModal(orig.eventId, false);
+    showMmToast('例會變更已儲存，並自動更新議程時間軸與成品投影！');
+  });
+  document.getElementById('btnTestInactiveGuard').addEventListener('click', async () => { const r = await apiCall('club.event.upsert', { event: { eventId: '2027-09-01_TEST1', type: 'meeting', meetingNo: 991, title: '非在籍測試', 'title--en': 'Guard Test', date: '2027-09-01', startTime: '19:00', tags: [], status: 'draft', blocks: [{ blockId: 't1', title: '開場', durationMin: 5, tags: [], leadIds: ['TM-005'] }] } }); showMmToast(r.ok ? '成功' : `${r.code}: ${r.message}`, !r.ok); });
+  document.getElementById('btnTestSelfEvalGuard').addEventListener('click', async () => { const r = await apiCall('club.event.upsert', { event: { eventId: '2027-09-02_TEST2', type: 'meeting', meetingNo: 992, title: '自評測試', 'title--en': 'Self Eval', date: '2027-09-02', startTime: '19:00', tags: [], status: 'draft', blocks: [{ blockId: 's1', sectionType: 'sp', anchor: 'sp-1', title: 'S1', durationMin: 7, tags: ['#sharing'], leadIds: ['TM-001'] }, { blockId: 'e1', sectionType: 'ev', anchor: 'ev-1', targetAnchor: 'sp-1', title: '', durationMin: 4, tags: ['#ev'], leadIds: ['TM-001'] }] } }); showMmToast(r.ok ? '成功' : `${r.code}: ${r.message}`, !r.ok); });
+  document.getElementById('btnAddMember').addEventListener('click', async () => { const r = await apiCall('club.member.upsert', { member: { memberId: document.getElementById('newMemId').value.trim(), displayName: document.getElementById('newMemDisp').value.trim(), nameZh: document.getElementById('newMemZh').value.trim() || '新會員', gender: document.getElementById('newMemGender').value } }); showToast(r.ok ? '會員索引已更新' : `${r.code}: ${r.message}`, !r.ok); if (r.ok) loadMembersView(); });
+  document.getElementById('btnFillBadPii').addEventListener('click', () => { document.getElementById('gstContactRef').value = '手機 0912-345-678 / test@example.com'; showToast('已填入測試 PII，請點擊加密寫入驗證攔截'); });
+  document.getElementById('btnSaveGuest').addEventListener('click', async () => { const r = await apiCall('club.guest.upsert', { guest: { guestId: document.getElementById('gstId').value.trim(), eventId: document.getElementById('gstEventId').value.trim(), internalLabel: document.getElementById('gstLabel').value.trim(), publicName: document.getElementById('gstPublicName').value.trim(), tags: ['#first-time'], source: document.getElementById('gstSource').value.trim(), contactRef: document.getElementById('gstContactRef').value.trim(), followUp: document.getElementById('gstFollowUp').value.trim() } }); showToast(r.ok ? '已加密寫入來賓追蹤檔' : `${r.code}: ${r.message}`, !r.ok); if (r.ok) loadGuestsView(); });
+  document.getElementById('btnToggleReadOnly').addEventListener('click', async () => { const r = await apiCall('system.setReadOnlyMode', { readOnlyMode: !cachedReadOnly }); showToast(r.ok ? `唯讀模式：${r.data.readOnlyMode ? '開啟' : '關閉'}` : `${r.code}: ${r.message}`, !r.ok); if (r.ok) loadSettingsGeneralView(); });
+
+  bootstrapAndRender();
+})();
+</script>
+</body>
+</html>

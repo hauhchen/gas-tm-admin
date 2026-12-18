@@ -1,0 +1,16 @@
+# Dependencies & Build Output
+node_modules/
+dist/
+coverage/
+
+# Local GAS clasp & secrets
+.clasp.json
+.env
+.env.*
+decrypted-out/
+*.backup.zip
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.log
