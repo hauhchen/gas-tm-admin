@@ -8,12 +8,12 @@
 ## English Overview
 
 ### Highlights
-- **Modular ESM Architecture**: Consumes `gas-core` (`#v1.0.0`) via standard ES Modules and bundles cleanly into a single GAS `dist/Code.js` via `gas-core-build`.
+- **Modular ESM Architecture**: Consumes `gas-core` (`#v1.1.0`) via standard ES Modules (`gas-core` + `gas-core/testing`) and bundles cleanly into a single GAS `dist/Code.js` via `gas-core-build`.
 - **De-identified SSOT & Privacy Guardrails**:
   - `data/`: `club-dicts.json`, `club-roster.json`, `club-events.json`
   - `_vault/` (AES/HMAC-CTR encrypted): `club-guests.enc.json` with strict PII rejection (`ERR_CLUB_PII_FORBIDDEN` for phone numbers, national IDs, emails).
   - `public/` & `member/` auto-projected de-identified views (`TM-XXX`/`GST-XX` never leak to public views).
-- **15 Declarative `club.*` Actions** + **Strong-Typed `CoreLifecycleHooks`**:
+- **20 Declarative `club.*` Actions** + **Strong-Typed `CoreLifecycleHooks`** (`onBeforeValidate`, `onAfterWrite`, `onAlert`, plus `externalRef` member binding):
   - Permanent member ID append-only protection, 8-officer whitelist, `#active` member scheduling guard, `#speech` Pathways validation, `sp-N`/`ev-N` anchor & anti-self-evaluation checks.
   - One-click artifact rendering: Markdown agenda, printable A4 PDF HTML, 4:5 promotional poster HTML, and bilingual social post copy.
 - **Offline Local Demo & Vitest Suite**: Run the complete backend + interactive admin/preview UI locally with zero Google Drive calls.
@@ -30,7 +30,7 @@ npm run ops:demo    # Start local offline demo server at http://127.0.0.1:8787/
 ## 繁體中文說明
 
 ### 核心特色
-- **現代化 ESM 套件分離架構**：透過 Git tag（`gas-core#v1.0.0`）引用核心安全與儲存引擎，並以 `gas-core-build` 一鍵打包為 GAS 單檔 `dist/Code.js` 與驗證 5 大頂層入口。
+- **現代化 ESM 套件分離架構**：透過 Git tag（`gas-core#v1.1.0`）引用核心安全、儲存引擎與官方測試夾具（`gas-core/testing`），支援 `externalRef` 帳號與會員代號綁定、`onAlert` 告警鉤子與 `idempotencyKey` 冪等防重送，並以 `gas-core-build` 一鍵打包為 GAS 單檔 `dist/Code.js` 與驗證 5 大頂層入口。
 - **四分法資料與隱私隔離紅線**：
   - `data/`：字典（`club-dicts.json`）、名冊（`club-roster.json`）、例會主檔（`club-events.json`）
   - `_vault/`（自動加密）：來賓追蹤檔（`club-guests.enc.json`），寫入前強制攔截手機號碼、身分證字號與 Email（`ERR_CLUB_PII_FORBIDDEN`）
@@ -57,15 +57,14 @@ src/
     projections.ts         # onAfterWrite 公開／會員脫敏投影重建
     index.ts               # CoreLifecycleHooks 組裝
   actions/
-    index.ts               # 15 個宣告式 club.* API Actions
+    index.ts               # 20 個宣告式 club.* API Actions
 demo/
   index.html               # 本機離線展示管理後台與成品預覽頁面
 docs/                      # 資料結構、商業規則、API 契約與驗收標準
 scripts/
-  local-demo-server.ts     # 本機離線模擬伺服器
+  local-demo-server.ts     # 本機離線模擬伺服器（使用 gas-core/testing）
 tests/
-  helpers/gas-mock.ts      # GAS V8 記憶體沙盒 Mock
-  unit/                    # Vitest 單元與整合驗收測試（AC-CLUB-01 ~ AC-CLUB-09）
+  unit/                    # Vitest 單元與整合驗收測試（AC-CLUB-01 ~ AC-CLUB-09，使用 gas-core/testing）
 ```
 
 ### 常用指令

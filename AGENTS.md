@@ -1,6 +1,6 @@
 # AGENTS.md — `gas-tm-admin` 演講會管理後台開發契約
 
-本專案為基於 **`gas-core`**（`git+https://github.com/hauhchen/gas-core.git#v1.0.0`）建置的獨立下游業務應用，運行於 Google Apps Script (GAS V8) + Google Drive。
+本專案為基於 **`gas-core`**（`git+https://github.com/hauhchen/gas-core.git#v1.1.0`）建置的獨立下游業務應用，運行於 Google Apps Script (GAS V8) + Google Drive。
 
 ---
 

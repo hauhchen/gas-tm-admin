@@ -11,6 +11,7 @@ import {
   GasAppError,
   baseAppendAuditLog,
   baseWriteJson,
+  coreGetWhitelistUserEntry,
   type CoreActionDefinition,
   type CoreRequestContext,
 } from 'gas-core';
@@ -30,7 +31,7 @@ const LOCAL_DEMO_ROLE_MEMBER_FALLBACK: Readonly<Record<string, string>> = Object
   member: 'TM-004',
 });
 
-/** 依已驗證之登入信箱解析會員索引（禁止由請求傳入他人 memberId 越權存取） */
+/** 依已驗證之登入信箱解析會員索引（優先讀取 gas-core 白名單 externalRef，再回退 loginEmail，禁止由請求傳入他人 memberId） */
 function resolveCallerMemberRecord(
   ctx: CoreRequestContext,
   roster: ClubRosterDoc
@@ -38,6 +39,14 @@ function resolveCallerMemberRecord(
   const email = (ctx.identity?.email || '').toLowerCase().trim();
   if (!email) {
     return null;
+  }
+  const whitelistEntry = coreGetWhitelistUserEntry(ctx.sitePath, email);
+  const externalMemberId = (whitelistEntry?.externalRef || '').trim();
+  if (externalMemberId) {
+    const byExternalRef = (roster.membersIndex || []).find((m) => m.memberId === externalMemberId);
+    if (byExternalRef) {
+      return byExternalRef;
+    }
   }
   const exact = (roster.membersIndex || []).find(
     (m) => (m.loginEmail || '').toLowerCase().trim() === email

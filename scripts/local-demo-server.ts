@@ -13,7 +13,7 @@ import http from 'node:http';
 import path from 'node:path';
 import type { BaseAuthContext, CoreApiRequest, CoreApiResponse, GasAppInstance } from 'gas-core';
 import { clubCreateApp } from '../src/app';
-import { installGasMockEnv } from '../tests/helpers/gas-mock';
+import { installGasMockEnv } from 'gas-core/testing';
 
 const DEMO_UI_PATH = path.resolve(process.cwd(), 'demo', 'index.html');
 
@@ -35,10 +35,10 @@ function bootstrapDemoRuntime(): CoreApiResponse {
   const env = installGasMockEnv();
   const futureExp = Math.floor(Date.now() / 1000) + 86400 * 30;
   const users = {
-    OWNER: { token: 'demo-tok-owner', email: 'owner@demo.local', sub: 'sub-owner' },
-    ADMIN: { token: 'demo-tok-admin', email: 'admin@demo.local', sub: 'sub-admin' },
-    EDITOR: { token: 'demo-tok-editor', email: 'editor@demo.local', sub: 'sub-editor' },
-    MEMBER: { token: 'demo-tok-member', email: 'member@demo.local', sub: 'sub-member' },
+    OWNER: { token: 'demo-tok-owner', email: 'owner@demo.local', sub: 'sub-owner', externalRef: 'TM-002' },
+    ADMIN: { token: 'demo-tok-admin', email: 'admin@demo.local', sub: 'sub-admin', externalRef: 'TM-001' },
+    EDITOR: { token: 'demo-tok-editor', email: 'editor@demo.local', sub: 'sub-editor', externalRef: 'TM-003' },
+    MEMBER: { token: 'demo-tok-member', email: 'member@demo.local', sub: 'sub-member', externalRef: 'TM-004' },
   } as const;
 
   const tokenClaims: Record<string, Record<string, unknown>> = {};
@@ -84,13 +84,31 @@ function bootstrapDemoRuntime(): CoreApiResponse {
     stableFingerprintHash: 'demo-fp-owner',
   };
 
+  appInstance.dispatch({
+    action: 'authz.whitelist.upsert',
+    auth: ownerAuth,
+    payload: {
+      email: users.OWNER.email,
+      name: 'Demo OWNER',
+      role: 'OWNER',
+      status: 'ACTIVE',
+      externalRef: users.OWNER.externalRef,
+    },
+  });
+
   roleAuthMap = { GUEST: {}, OWNER: ownerAuth };
   for (const roleName of ['ADMIN', 'EDITOR', 'MEMBER'] as const) {
     const u = users[roleName];
     appInstance.dispatch({
       action: 'authz.whitelist.upsert',
       auth: ownerAuth,
-      payload: { email: u.email, name: `Demo ${roleName}`, role: roleName, status: 'ACTIVE' },
+      payload: {
+        email: u.email,
+        name: `Demo ${roleName}`,
+        role: roleName,
+        status: 'ACTIVE',
+        externalRef: u.externalRef,
+      },
     });
     if (roleName === 'ADMIN' || roleName === 'EDITOR') {
       const reg = appInstance.dispatch({
@@ -140,7 +158,7 @@ function dispatchDemoRequest(reqObj: DemoApiRequest, method: 'GET' | 'POST' = 'P
         serverTime: new Date().toISOString(),
         role: 'OWNER',
         readOnlyMode: false,
-        version: '1.0.0-offline-demo',
+        version: '1.1.0-offline-demo',
       },
     };
   }
@@ -154,6 +172,7 @@ function dispatchDemoRequest(reqObj: DemoApiRequest, method: 'GET' | 'POST' = 'P
 
   return appInstance.dispatch({
     requestId: reqObj.requestId,
+    idempotencyKey: reqObj.idempotencyKey,
     sitePath: reqObj.sitePath || 'default',
     action,
     lang: reqObj.lang || 'zh-TW',

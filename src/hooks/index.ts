@@ -5,7 +5,7 @@
  * @invariants 監聽 5 個 SSOT 目標檔（dicts / pages / roster / events / guests），確保任何寫入皆受同等保護
  */
 
-import type { CoreLifecycleHooks, CoreRequestContext } from 'gas-core';
+import { baseLogWarn, type CoreAlertEvent, type CoreLifecycleHooks, type CoreRequestContext } from 'gas-core';
 import { CLUB_FILES } from '../config';
 import type { ClubEventsDoc, ClubGuestsDoc, ClubPagesDoc, ClubRosterDoc } from '../types';
 import { clubRebuildProjections } from './projections';
@@ -40,5 +40,15 @@ export const clubHooks: CoreLifecycleHooks = {
     if (WATCHED_PROJECTION_PATHS.indexOf(targetPath) !== -1) {
       clubRebuildProjections(ctx);
     }
+  },
+  onAlert(event: CoreAlertEvent): void {
+    baseLogWarn('club.core.alert', {
+      code: event.code,
+      source: event.source,
+      severity: event.severity,
+      sitePath: event.sitePath || 'default',
+      alertMessage: event.message,
+      detail: event.detail,
+    });
   },
 };

@@ -8,7 +8,7 @@ import type {
   ClubRenderedArtifactsResult,
   ClubRosterDoc,
 } from '../../src/types';
-import { installGasMockEnv } from '../helpers/gas-mock';
+import { installGasMockEnv } from 'gas-core/testing';
 
 const TEST_CLIENT_ID = 'club-test-client-id.apps.googleusercontent.com';
 
@@ -538,5 +538,83 @@ describe('club actions & lifecycle hooks (AC-CLUB-01 ~ AC-CLUB-09)', () => {
     expect(chloeView?.onLeave).toBe(true);
     expect(chloeView?.leaveEventIds).toContain('2027-01-05_M143');
     expect(JSON.stringify(mView.data)).not.toContain('member@demo.local');
+  });
+
+  it('gas-core v1.1.0 整合：externalRef 綁定 club.profile.getSelf、authz.whitelist.list、auth.listDevices 與 idempotencyKey', () => {
+    const { env, app, ownerAuth, memberAuth } = createClubTestEnv();
+
+    // 1. 新增非 .local 信箱且 roster 未設定 loginEmail，純靠 gas-core v1.1.0 externalRef='TM-002' 綁定會員
+    const futureExp = Math.floor(Date.now() / 1000) + 3600;
+    const origHandler = (url: string) => {
+      if (url.includes('id_token=tok-bella')) {
+        return {
+          code: 200,
+          text: JSON.stringify({
+            iss: 'https://accounts.google.com',
+            aud: TEST_CLIENT_ID,
+            sub: 'sub-bella',
+            email: 'bella@example.org',
+            email_verified: true,
+            exp: futureExp,
+          }),
+        };
+      }
+      return { code: 400, text: JSON.stringify({ error: 'invalid_token' }) };
+    };
+
+    const upsertRes = app.dispatch({
+      action: 'authz.whitelist.upsert',
+      auth: ownerAuth,
+      payload: {
+        email: 'bella@example.org',
+        name: 'Bella External',
+        role: 'MEMBER',
+        status: 'ACTIVE',
+        externalRef: 'TM-002',
+      },
+    });
+    expect(upsertRes.ok).toBe(true);
+
+    // 2. authz.whitelist.list 與 auth.listDevices 可正常運作
+    const listRes = app.dispatch({ action: 'authz.whitelist.list', auth: ownerAuth });
+    expect(listRes.ok).toBe(true);
+    const listData = listRes.data as { users: Array<{ email: string; externalRef?: string }> };
+    expect(listData.users.some((u) => u.email === 'bella@example.org' && u.externalRef === 'TM-002')).toBe(true);
+
+    const devicesRes = app.dispatch({ action: 'auth.listDevices', auth: ownerAuth });
+    expect(devicesRes.ok).toBe(true);
+    expect((devicesRes.data as { devices: unknown[] }).devices.length).toBeGreaterThanOrEqual(1);
+
+    // 3. 驗證透過 externalRef 解析 auth.status 與 club.profile.getSelf
+    env.setFetchHandler(origHandler);
+    const bellaAuth = { idToken: 'tok-bella' };
+    const stRes = app.dispatch({ action: 'auth.status', auth: bellaAuth });
+    expect(stRes.ok).toBe(true);
+    expect((stRes.data as { externalRef?: string }).externalRef).toBe('TM-002');
+
+    const selfRes = app.dispatch({ action: 'club.profile.getSelf', auth: bellaAuth });
+    expect(selfRes.ok).toBe(true);
+    expect((selfRes.data as { memberId: string }).memberId).toBe('TM-002');
+
+    // 4. 驗證 idempotencyKey 重送保護（同鍵重送不得再次執行寫入，必回傳首次快取結果）
+    const idemKey = 'club-idem-profile-001';
+    const first = app.dispatch({
+      action: 'club.profile.updateSelf',
+      auth: bellaAuth,
+      idempotencyKey: idemKey,
+      payload: { leaveNote: '冪等測試備註' },
+    });
+    expect(first.ok).toBe(true);
+    const replay = app.dispatch({
+      action: 'club.profile.updateSelf',
+      auth: bellaAuth,
+      idempotencyKey: idemKey,
+      payload: { leaveNote: '不應覆寫的重複請求' },
+    });
+    expect(replay.ok).toBe(true);
+    expect((replay.data as { leaveNote?: string }).leaveNote).toBe('冪等測試備註');
+    const afterReplay = app.dispatch({ action: 'club.profile.getSelf', auth: bellaAuth });
+    expect((afterReplay.data as { leaveNote?: string }).leaveNote).toBe('冪等測試備註');
+    expect(memberAuth.idToken).toBe('tok-member');
   });
 });
