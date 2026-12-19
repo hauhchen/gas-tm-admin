@@ -1,0 +1,31 @@
+{
+  "name": "gas-tm-admin",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Toastmasters / Speaking Club Management Backend powered by gas-core (Google Apps Script V8 + Google Drive)",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "gas-core-build --entry=src/index.ts --outDir=dist",
+    "check": "npm run typecheck && npm run test && npm run build",
+    "push": "npm run check && clasp push -f",
+    "deploy": "npm run push && clasp deploy",
+    "ops:demo": "gas-core-demo",
+    "ops:decrypt": "gas-core-decrypt"
+  },
+  "dependencies": {
+    "gas-core": "git+https://github.com/hauhchen/gas-core.git#v1.1.0"
+  },
+  "devDependencies": {
+    "@google/clasp": "^2.4.2",
+    "@types/google-apps-script": "^1.0.95",
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^3.2.7"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

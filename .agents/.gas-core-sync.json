@@ -1,0 +1,14 @@
+{
+  "gasCoreVersion": "1.1.0",
+  "syncedAt": "2026-12-20T01:18:00+08:00",
+  "managedFiles": [
+    ".agents/hooks.json",
+    ".agents/hooks/guard-deploy.js",
+    ".agents/skills/gas-code-review/SKILL.md",
+    ".agents/skills/gas-ops-debugger/SKILL.md",
+    ".agents/skills/gas-ssot-builder/SKILL.md",
+    ".agents/skills/gas-upstream-sync/SKILL.md",
+    ".agents/skills/handoff/SKILL.md",
+    ".agents/skills/pre-dev-check/SKILL.md"
+  ]
+}

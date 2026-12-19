@@ -1,0 +1,4 @@
+{
+  "scriptId": "YOUR_GAS_TM_ADMIN_SCRIPT_ID",
+  "rootDir": "dist"
+}
