@@ -1,0 +1,134 @@
+/**
+ * @layer app-hooks
+ * @responsibility 演講會強型別 CoreLifecycleHooks 組裝（onBeforeValidate / onAfterWrite / onResolveUserRole / onAlert）
+ * @sideEffects 委派驗證、公開投影、短 TTL 角色快取查詢與告警日誌
+ * @invariants 監聽 settings / members / officers 三大主檔；onResolveUserRole 以 300s CacheService 避免每次請求重讀 Drive，異動即清除快取
+ */
+
+import {
+  CORE_DEFAULTS,
+  baseLogWarn,
+  baseReadJson,
+  coreGetWhitelistUserEntry,
+  type CoreAlertEvent,
+  type CoreLifecycleHooks,
+  type CoreRequestContext,
+  type CoreUserRole,
+} from 'gas-core';
+import { CLUB_FILES, CLUB_LIMITS } from '../config';
+import type { ClubMembersDoc, ClubOfficerRoleCode, ClubOfficersDoc, ClubSettingsDoc } from '../types';
+import { clubFindCurrentOfficerTerm } from '../utils/rbac-utils';
+import { clubBuildRoleSnapshotCacheKey, clubRebuildProjections } from './projections';
+import { clubValidateMembersDoc, clubValidateOfficersDoc, clubValidateSettingsDoc } from './validators';
+
+const WATCHED_PROJECTION_PATHS: ReadonlyArray<string> = Object.freeze([
+  `data/${CLUB_FILES.SETTINGS}`,
+  `data/${CLUB_FILES.MEMBERS}`,
+  `data/${CLUB_FILES.OFFICERS}`,
+]);
+
+interface CachedRoleSnapshot {
+  activeIds: string[];
+  officerRolesByMember: Record<string, ClubOfficerRoleCode[]>;
+}
+
+function loadRoleSnapshot(sitePath: string): CachedRoleSnapshot | null {
+  const cacheKey = clubBuildRoleSnapshotCacheKey(sitePath);
+  const cache = CacheService.getScriptCache();
+  try {
+    const raw = cache.get(cacheKey);
+    if (raw) {
+      return JSON.parse(raw) as CachedRoleSnapshot;
+    }
+  } catch {
+    // 快取損毀時安全回退讀取 Drive
+  }
+
+  const membersRes = baseReadJson<ClubMembersDoc>(CORE_DEFAULTS.ORG_NAMESPACE, sitePath, 'data', CLUB_FILES.MEMBERS);
+  const officersRes = baseReadJson<ClubOfficersDoc>(
+    CORE_DEFAULTS.ORG_NAMESPACE,
+    sitePath,
+    'data',
+    CLUB_FILES.OFFICERS
+  );
+  if (!membersRes.ok || !membersRes.data || !officersRes.ok || !officersRes.data) {
+    return null;
+  }
+
+  const activeIds = (membersRes.data.members || [])
+    .filter((m) => m.membershipStatus === 'ACTIVE')
+    .map((m) => m.memberId);
+
+  const officerRolesByMember: Record<string, ClubOfficerRoleCode[]> = {};
+  const currentTerm = clubFindCurrentOfficerTerm(officersRes.data);
+  for (const assign of currentTerm?.assignments || []) {
+    if (!officerRolesByMember[assign.memberId]) {
+      officerRolesByMember[assign.memberId] = [];
+    }
+    if (officerRolesByMember[assign.memberId].indexOf(assign.officerRole) === -1) {
+      officerRolesByMember[assign.memberId].push(assign.officerRole);
+    }
+  }
+
+  const snapshot: CachedRoleSnapshot = { activeIds, officerRolesByMember };
+  try {
+    cache.put(cacheKey, JSON.stringify(snapshot), CLUB_LIMITS.ROLE_CACHE_TTL_SEC);
+  } catch {
+    // 快取配額滿時忽略，不阻斷驗證
+  }
+  return snapshot;
+}
+
+export const clubHooks: CoreLifecycleHooks = {
+  onBeforeValidate(ctx: CoreRequestContext, targetPath: string, payload: unknown): void {
+    if (targetPath === `data/${CLUB_FILES.SETTINGS}`) {
+      clubValidateSettingsDoc(payload as ClubSettingsDoc);
+    } else if (targetPath === `data/${CLUB_FILES.MEMBERS}`) {
+      clubValidateMembersDoc(ctx, payload as ClubMembersDoc);
+    } else if (targetPath === `data/${CLUB_FILES.OFFICERS}`) {
+      clubValidateOfficersDoc(ctx, payload as ClubOfficersDoc);
+    }
+  },
+
+  onAfterWrite(ctx: CoreRequestContext, targetPath: string): void {
+    if (WATCHED_PROJECTION_PATHS.indexOf(targetPath) !== -1) {
+      clubRebuildProjections(ctx);
+    }
+  },
+
+  onResolveUserRole(email: string, sitePath: string): CoreUserRole | null {
+    const entry = coreGetWhitelistUserEntry(sitePath, email);
+    if (!entry || entry.role === 'OWNER' || entry.role === 'ADMIN') {
+      return null;
+    }
+    const memberId = (entry.externalRef || '').trim();
+    if (!memberId) {
+      return null;
+    }
+
+    const snapshot = loadRoleSnapshot(sitePath);
+    if (!snapshot || snapshot.activeIds.indexOf(memberId) === -1) {
+      return null;
+    }
+
+    const roles = snapshot.officerRolesByMember[memberId] || [];
+    if (roles.indexOf('pres') !== -1) {
+      return 'ADMIN';
+    }
+    if (roles.length > 0) {
+      return 'EDITOR';
+    }
+    return 'MEMBER';
+  },
+
+  onAlert(event: CoreAlertEvent): void {
+    baseLogWarn('club.core.alert', {
+      code: event.code,
+      source: event.source,
+      severity: event.severity,
+      sitePath: event.sitePath || 'default',
+      alertMessage: event.message,
+      detail: event.detail,
+    });
+  },
+};
