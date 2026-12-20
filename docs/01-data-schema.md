@@ -16,6 +16,13 @@
 | `public` | `club-public-members.json` | 公開唯讀（`GUEST`，自動投影） | `ClubPublicMembersView` | 僅含在籍會員之公開顯示名與已授權（`allowPublicPhoto: true`）之預設海報照索引 |
 | `member` | `club-member-directory.json` | `MEMBER`（`ACTIVE`）唯讀（自動投影） | `ClubMemberDirectoryView` | 會員通訊錄／名冊視圖（含當前幹部標記、暱稱與頭像索引，不含系統帳號 Email） |
 | `_vault` | `whitelist.enc.json`（由 `gas-core` 託管） | `ADMIN` 以上（自動加密） | `CoreWhitelistStore` | 系統登入白名單，透過 `externalRef` 對應 `ClubMemberRecord.memberId` |
+| `data` | `club-meeting-config.json` | 讀：`MEMBER` 以上<br>寫：`agenda.write`（VPE／會長） | `ClubMeetingConfigDoc` | **[Phase 2]** 分會專屬例會週期（如雙週三）、場地清單、多套議程範本（含會內賽／入會／週年慶）與自訂獎項字典 |
+| `data` | `club-meetings-index.json` | 讀：`MEMBER`（已發布）／幹部（全部）<br>寫：`agenda.write`／`meetingNotes.write` | `ClubMeetingsIndexDoc` | **[Phase 2]** 歷年例會輕量索引（期數、日期、類型、狀態，供快速列表免全量讀年檔） |
+| `data` | `club-meetings-YYYY.json` | 讀：`MEMBER`（非草稿）／幹部（全部）<br>寫：依區塊權限分流 | `ClubMeetingsYearDoc` | **[Phase 2]** 按年分檔之例會主檔（時間軸議程、會後獎項與備註、去識別化來賓摘要、活動媒體索引、社群發文紀錄） |
+| `data`（媒體子目錄） | `media/meetings/<meetingId>/<photoId>.media.json` | 寫：`media.write`／`agenda.write`<br>讀：依例會公開狀態分流 | `ClubStoredMediaFileDoc` | **[Phase 2]** 精選活動照片原檔（WebP/JPEG/PNG ≤ 500KB，單場上限 10 張；影片一律存外部連結不進 Drive） |
+| `public` | `club-public-meetings.json` | 公開唯讀（`GUEST`，自動投影） | `ClubPublicMeetingsView` | **[Phase 2]** 近期公開例會（`PUBLISHED`/`COMPLETED`）之去識別化議程、公開獎項與公開海報素材 |
+| `_vault` | `club-guests-YYYY.enc.json` | `guests.write`（VPM）／VPE／`ADMIN`（自動加密） | `ClubGuestsYearDoc` | **[Phase 2]** 按年加密之會後來賓詳細聯絡與跟進追蹤紀錄（嚴禁外洩至 `data/` 或 `public/`） |
+| `_vault` | `club-social-channels.enc.json` | `ADMIN` 以上設定；`media.write` 發佈時僅於後端讀取 | `ClubSocialChannelsDoc` | **[Phase 2]** 社群 API 發佈通道設定與加密憑證（LINE / Facebook / Webhook，絕不回傳明文 Token） |
 
 ---
 
@@ -111,13 +118,14 @@ export type ClubOfficerRoleCode =
   | 'ipp';   // 前任會長 Immediate Past President
 
 export type ClubPermissionScope =
-  | 'settings.write'   // 不可輕易變更之分會核心設定（限會長／管理者）
-  | 'officers.write'   // 幹部任期指派與額外權限覆寫（限會長／管理者）
-  | 'roster.write'     // 會員名冊、正式姓名與正式／非正式狀態管理
-  | 'events.write'     // 例會、議程與排班編輯（保留給後續模組）
-  | 'media.write'      // 海報素材、宣傳版面與公開頁面編輯
-  | 'guests.write'     // 來賓追蹤管理（保留給後續模組）
-  | 'finance.write';   // 財務／會費紀錄（保留給後續模組）
+  | 'settings.write'      // 不可輕易變更之分會核心設定（限會長／管理者）
+  | 'officers.write'      // 幹部任期指派與額外權限覆寫（限會長／管理者）
+  | 'roster.write'        // 會員名冊、正式姓名與正式／非正式狀態管理
+  | 'agenda.write'        // [Phase 2] 例會議程編輯與範本設定（VPE 專責；會長／OWNER 僅緊急代理並留稽核）
+  | 'meetingNotes.write'  // [Phase 2] 會後獎項得主、備註與來賓去識別化摘要（VPE／秘書）
+  | 'media.write'         // 海報素材、活動照片／影片連結與社群發文（VPPR）
+  | 'guests.write'        // [Phase 2] 會後來賓加密追蹤名冊（VPM）
+  | 'finance.write';      // 財務／會費紀錄（財務）
 
 export interface ClubOfficerAssignment {
   officerRole: ClubOfficerRoleCode;
@@ -153,3 +161,269 @@ export interface ClubOfficersDoc {
 ## 3. 與 `gas-core` 白名單關聯規則
 - **系統帳號 → 業務會員**：`gas-core` 白名單 `CoreWhitelistEntry.externalRef` 填入 `TM-XXX`，登入後由後端透過 `coreGetWhitelistUserEntry(ctx.sitePath, email)?.externalRef` 解析 `memberId`（嚴禁由前端 payload 自行傳入他人 `memberId`）。
 - **無系統帳號之歷史／非正式會員**：允許僅存在於 `club-members.json`（不佔用白名單名額），歷史議程與歷屆幹部表仍可完整顯示其公開名稱。
+
+---
+
+## 4. Phase 2 — 例會、三層議程組裝架構、會後紀錄與社群推廣型別規劃
+
+> **對齊 `backup/legacy-v1` 並升級之三層可組合議程架構**：
+> 1. **第 1 層 — 子議程積木庫與字典（`sectionDefs` / `rolesDict` / `pathways` / `projects` / `awardCategories`）**：承襲舊版 18 個標準子議程積木（`reception`、`saa-opening`、`sp`、`ev`、`tabletopic`、`ti-report` 等）＋ 全域角色自動帶入（`tm`/`ttm`/`tte`/`ge`/`ti`/`ah`/`ga` 與 `officer:pres`/`officer:saa`）＋ Pathways 專案計時規格（自動生成計時員速查表 `timerQuickRef`）。
+> 2. **第 2 層 — 活動結構範本（`agendaTemplates[]`）**：以子議程積木清單組裝出各類例會範本（標準雙週例會、會內賽、歡迎入會、週年慶、聯合例會），一鍵生成例會草稿。
+> 3. **第 3 層 — 輸出呈現版型（`agendaLayouts[]` / `posterLayouts[]`）**：承襲舊版可切換之 Agenda 與海報版型設定（控制 `showPathway`/`showPurpose`/`showTimerRef`/`showAvatar`/`badgeText`/`ctaText` 等開關），由單一純函式編譯管線 `clubCompileMeetingView` 驅動所有成品。
+
+### 4.1 分會例會設定、子議程積木庫與多會範本（`data/club-meeting-config.json`）
+```ts
+export type ClubMeetingType =
+  | 'REGULAR'      // 一般雙週例會
+  | 'CONTEST'      // 會內賽
+  | 'INDUCTION'    // 歡迎新會員入會儀式
+  | 'ANNIVERSARY'  // 分會週年慶
+  | 'JOINT'        // 聯合例會
+  | 'CUSTOM';      // 自訂特別活動
+
+export type ClubMeetingRoleCode = 'tm' | 'ttm' | 'tte' | 'ge' | 'ti' | 'ah' | 'ga';
+
+export type ClubAgendaBlockKind =
+  | 'pre-meeting'      // 會前報到準備（負偏移，不佔用主時間軸）
+  | 'opening'          // 總務／會長開場
+  | 'role-intro'       // 總主持人與功能角色介紹
+  | 'prepared-speech'  // 備稿演講（支援 anchor: sp-N 與 Pathways 專案）
+  | 'table-topics'     // 即席演講
+  | 'break'            // 中場休息
+  | 'evaluation'       // 講評（支援 targetAnchor: sp-N，禁止自我講評）
+  | 'awards'           // 頒獎與票選結果
+  | 'ceremony'         // 入會宣誓／交接／週年慶儀式
+  | 'contest'          // 競賽環節
+  | 'custom';          // 自訂區塊
+
+export interface ClubScheduleRule {
+  cadence: 'BIWEEKLY' | 'WEEKLY' | 'MONTHLY_TWICE' | 'CUSTOM';
+  weekday: 0 | 1 | 2 | 3 | 4 | 5 | 6; // 例：3 = 星期三
+  defaultStartTime: string;           // 例：'19:00'
+  defaultDurationMinutes: number;     // 例：120（2 小時）
+  defaultVenueId?: string;
+}
+
+export interface ClubVenueRecord {
+  venueId: string;                    // 如 LOC-01
+  name: string;
+  'name--en'?: string;
+  address?: string;
+  transportHint?: string;
+  onlineMeetingUrl?: string;          // 線上連結（可設 memberOnly 避免外洩至公開頁）
+  onlineUrlMemberOnly: boolean;
+}
+
+export interface ClubRoleDictRecord {
+  code: ClubMeetingRoleCode | 'sp' | 'ev';
+  fullName: string;
+  nameZh: string;
+  scope: 'global' | 'slot';           // global=填一次自動帶入全部對應子議程；slot=逐段指派
+}
+
+export interface ClubSectionDefRecord {
+  sectionType: string;                // 子議程積木鍵（如 reception / saa-opening / sp / tabletopic / ev / contest-speech）
+  kind: ClubAgendaBlockKind;
+  name: string;
+  nameZh: string;
+  defaultDurationMinutes: number;
+  defaultRole: 'none' | ClubMeetingRoleCode | `officer:${ClubOfficerRoleCode}`;
+  defaultTags?: string[];
+}
+
+export interface ClubPathwayRecord {
+  code: string;                       // 如 PM / DL / IP / VC / MS / EC / PI / EH / LD / SR / TC
+  name: string;
+  nameZh: string;
+}
+
+export interface ClubSpeechProjectRecord {
+  level: string;                      // 如 L1-1 / L1-2
+  name: string;
+  nameZh: string;
+  timing: string;                     // 如 4-5-6 / 5-6-7（自動供計時員速查表使用）
+  purpose: string;
+}
+
+export interface ClubAwardCategoryRecord {
+  awardId: string;                    // 分會自訂獎項代碼（如 best-speaker / best-tt / best-eval）
+  label: string;
+  'label--en'?: string;
+  active: boolean;
+}
+
+export interface ClubAgendaLayoutTemplate {
+  layoutId: string;                   // 如 agenda-classic / agenda-theme
+  name: string;
+  themeStyle: 'classic' | 'theme-focus';
+  showPathway: boolean;
+  showPurpose: boolean;
+  showRolesSummary: boolean;
+  showTimerRef: boolean;
+  showPreMeeting: boolean;
+  footerText?: string;
+}
+
+export interface ClubPosterLayoutTemplate {
+  layoutId: string;                   // 如 poster-classic / poster-theme
+  name: string;
+  themeStyle: 'classic-split' | 'theme-hero';
+  showAvatar: boolean;
+  showEvaluator: boolean;
+  showRolesFooter: boolean;
+  badgeText: string;
+  ctaText: string;
+}
+
+export interface ClubAgendaItemRecord {
+  itemId: string;
+  sectionType: string;                // 參照 ClubSectionDefRecord.sectionType
+  kind: ClubAgendaBlockKind;
+  title: string;
+  'title--en'?: string;
+  durationMinutes: number;            // 正整數；pre-meeting 往前推算不消耗主時間
+  anchor?: string;                    // 例：'sp-1' / 'ev-1'
+  targetAnchor?: string;              // 講評對應講者錨點（如 'sp-1'）
+  assigneeMemberId?: string;          // 內部會員編號（留空時依 sectionDef.defaultRole 自動帶入）
+  assigneeGuestLabel?: string;        // 非會員／友會講者公開稱呼（如「友會講者 Leo」）
+  speechTitle?: string;
+  pathwayCode?: string;               // 對應 ClubPathwayRecord.code
+  projectLevel?: string;              // 對應 ClubSpeechProjectRecord.level
+  timingSpec?: string;                // 可覆寫預設 timing（如 5-6-7）
+  tags?: string[];
+  notes?: string;
+  extensions?: Record<string, Record<string, unknown>>; // 特別活動專屬欄位槽
+}
+
+export interface ClubAgendaTemplateRecord {
+  templateId: string;                 // 如 tpl-regular / tpl-contest / tpl-induction / tpl-anniversary
+  meetingType: ClubMeetingType;
+  name: string;
+  description?: string;
+  defaultAgendaLayoutId?: string;
+  defaultPosterLayoutId?: string;
+  items: ClubAgendaItemRecord[];      // 由 sectionDefs 子議程積木組裝而成之結構清單
+}
+
+export interface ClubMeetingConfigDoc {
+  scheduleRule: ClubScheduleRule;
+  venues: ClubVenueRecord[];
+  rolesDict: ClubRoleDictRecord[];
+  sectionDefs: ClubSectionDefRecord[]; // 第 1 層：可重用子議程積木清單
+  pathways: ClubPathwayRecord[];
+  projects: ClubSpeechProjectRecord[];
+  awardCategories: ClubAwardCategoryRecord[];
+  agendaTemplates: ClubAgendaTemplateRecord[]; // 第 2 層：以子議程組裝之活動範本
+  agendaLayouts: ClubAgendaLayoutTemplate[];   // 第 3 層：Agenda 輸出視覺版型
+  posterLayouts: ClubPosterLayoutTemplate[];   // 第 3 層：宣傳海報視覺版型
+  defaultHashtags?: string[];
+  updatedAt: string;
+  updatedBy: string;
+}
+```
+
+### 4.2 按年例會主檔（`data/club-meetings-YYYY.json`）與索引（`data/club-meetings-index.json`）
+```ts
+export type ClubMeetingStatus = 'DRAFT' | 'PUBLISHED' | 'COMPLETED' | 'CANCELLED';
+
+export interface ClubAwardWinnerRecord {
+  awardId: string;                    // 對應 ClubAwardCategoryRecord.awardId
+  winnerMemberId?: string;
+  winnerGuestLabel?: string;          // 若來賓獲獎（如最佳即席講者）
+  note?: string;
+}
+
+export interface ClubMeetingExternalLink {
+  linkId: string;
+  kind: 'album' | 'video';            // album=外部相簿 | video=外部影片（YouTube / Drive / Reels）
+  title: string;
+  url: string;                        // 僅允許 https://
+  speakerMemberId?: string;           // 選填：關聯演講者
+  publicVisible: boolean;
+  addedAt: string;
+  addedBy: string;
+}
+
+export interface ClubSocialPublishLogRecord {
+  publishId: string;
+  channelType: 'line' | 'facebook' | 'webhook';
+  channelId: string;
+  status: 'SUCCESS' | 'FAILED' | 'DRY_RUN';
+  externalPostId?: string;
+  summary: string;
+  errorMessage?: string;
+  publishedAt: string;
+  publishedBy: string;
+}
+
+export interface ClubMeetingRecord {
+  meetingId: string;                  // 如 2026-05-06_M143
+  meetingNo?: string;                 // 期數標籤（如 M143，特別場可留空）
+  meetingType: ClubMeetingType;
+  specialTags: string[];              // 如 ['會內賽']、['歡迎入會']、['28 週年慶']
+  status: ClubMeetingStatus;
+  date: string;                       // YYYY-MM-DD
+  startTime: string;                  // HH:mm（如 19:00）
+  venueId?: string;
+  roles: Partial<Record<ClubMeetingRoleCode, string>>; // 本場全域功能角色（tm/ttm/tte/ge/ti/ah/ga -> memberId）
+  theme: string;                      // 本次例會主題
+  'theme--en'?: string;
+  wordOfTheDay?: string;              // 每日一字（選填）
+  templateId?: string;
+  agendaLayoutId?: string;            // 指定輸出 Agenda 視覺版型
+  posterLayoutId?: string;            // 指定輸出海報視覺版型
+  signupUrl?: string;
+  extensions?: Record<string, Record<string, unknown>>; // 特別活動擴充槽（如 contest / induction / anniversary）
+  agendaItems: ClubAgendaItemRecord[];
+  postMeeting: {
+    guestCount: number;               // 去識別化來賓總數
+    guestPublicLabels: string[];      // 去識別化來賓稱呼（如 ['來賓 Sam']）
+    awards: ClubAwardWinnerRecord[];  // 最佳講者等分會自訂獎項得主
+    notes: string;                    // 會後總結與備註
+    updatedAt?: string;
+    updatedBy?: string;
+  };
+  media: {
+    photos: ClubMemberPhotoMeta[];    // 存放於 media/meetings/<meetingId>/（≤ 500KB，上限 10 張）
+    externalLinks: ClubMeetingExternalLink[]; // 外部相簿與影片連結
+  };
+  promotion: {
+    posterHeadline?: string;
+    socialCopyDraft?: string;
+    publishLogs: ClubSocialPublishLogRecord[];
+  };
+  createdAt: string;
+  createdBy: string;
+  updatedAt: string;
+  updatedBy: string;
+}
+
+export interface ClubMeetingsYearDoc {
+  year: number;
+  meetings: ClubMeetingRecord[];
+  updatedAt: string;
+}
+```
+
+### 4.3 加密會後來賓追蹤檔（`_vault/club-guests-YYYY.enc.json`）
+```ts
+export interface ClubGuestVisitRecord {
+  guestId: string;                    // 如 GST-2026-001
+  meetingId: string;
+  publicLabel: string;                // 去識別化稱呼（同步至例會摘要，如「來賓 Sam」）
+  fullName?: string;                  // 僅加密存放於 _vault/
+  contactInfo?: string;               // 電話／Email／LINE ID（僅加密存放於 _vault/，絕不外洩至 data/ 或 public/）
+  source?: string;                    // 來源管道（如 FB 海報、會員邀請）
+  followUpStatus: 'NEW' | 'CONTACTED' | 'JOINED' | 'ARCHIVED';
+  convertedMemberId?: string;         // 轉正式會員後對應 TM-XXX
+  followUpNote?: string;
+  updatedAt: string;
+  updatedBy: string;
+}
+
+export interface ClubGuestsYearDoc {
+  year: number;
+  guests: ClubGuestVisitRecord[];
+  updatedAt: string;
+}
+```

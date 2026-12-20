@@ -16,10 +16,24 @@ import {
   type CoreUserRole,
 } from 'gas-core';
 import { CLUB_FILES, CLUB_LIMITS } from '../config';
-import type { ClubMembersDoc, ClubOfficerRoleCode, ClubOfficersDoc, ClubSettingsDoc } from '../types';
+import type {
+  ClubMeetingConfigDoc,
+  ClubMeetingsYearDoc,
+  ClubMembersDoc,
+  ClubOfficerRoleCode,
+  ClubOfficersDoc,
+  ClubSettingsDoc,
+} from '../types';
 import { clubFindCurrentOfficerTerm } from '../utils/rbac-utils';
+import { clubRebuildMeetingProjections } from './meeting-projections';
 import { clubBuildRoleSnapshotCacheKey, clubRebuildProjections } from './projections';
-import { clubValidateMembersDoc, clubValidateOfficersDoc, clubValidateSettingsDoc } from './validators';
+import {
+  clubValidateMeetingConfigDoc,
+  clubValidateMeetingsYearDoc,
+  clubValidateMembersDoc,
+  clubValidateOfficersDoc,
+  clubValidateSettingsDoc,
+} from './validators';
 
 const WATCHED_PROJECTION_PATHS: ReadonlyArray<string> = Object.freeze([
   `data/${CLUB_FILES.SETTINGS}`,
@@ -87,12 +101,23 @@ export const clubHooks: CoreLifecycleHooks = {
       clubValidateMembersDoc(ctx, payload as ClubMembersDoc);
     } else if (targetPath === `data/${CLUB_FILES.OFFICERS}`) {
       clubValidateOfficersDoc(ctx, payload as ClubOfficersDoc);
+    } else if (targetPath === `data/${CLUB_FILES.MEETING_CONFIG}`) {
+      clubValidateMeetingConfigDoc(payload as ClubMeetingConfigDoc);
+    } else if (/^data\/club-meetings-\d{4}\.json$/.test(targetPath)) {
+      clubValidateMeetingsYearDoc(ctx, payload as ClubMeetingsYearDoc);
     }
   },
 
   onAfterWrite(ctx: CoreRequestContext, targetPath: string): void {
     if (WATCHED_PROJECTION_PATHS.indexOf(targetPath) !== -1) {
       clubRebuildProjections(ctx);
+      clubRebuildMeetingProjections(ctx);
+    } else if (
+      targetPath === `data/${CLUB_FILES.MEETING_CONFIG}` ||
+      targetPath === `data/${CLUB_FILES.MEETINGS_INDEX}` ||
+      /^data\/club-meetings-\d{4}\.json$/.test(targetPath)
+    ) {
+      clubRebuildMeetingProjections(ctx);
     }
   },
 

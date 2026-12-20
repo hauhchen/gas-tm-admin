@@ -5,29 +5,25 @@
 ---
 
 ## 1. 當前目標（Current Objective）
-- **任務名稱**：Phase 1 — 使用者（會員名冊）、幹部任期特定區塊權限、分會敏感設定與 Avatar／多張海報大頭照管理
+- **任務名稱**：Phase 2 — 例會與特別活動（Agenda 專責生成、多會自訂範本與獎項、會後加密來賓追蹤、活動照片／影片連結、海報渲染與可插拔社群 API 發佈）
 - **對應規格**：
-  - `docs/01-data-schema.md`（`ClubSettingsDoc`、`ClubMembersDoc`、`ClubOfficersDoc`、`media/members/<memberId>/`）
-  - `docs/02-business-rules.md`（幹部區塊權限矩陣、`ACTIVE → INACTIVE` 自動停權、自助白名單、圖片安全上限）
-  - `docs/03-api-contracts.md`（17 個 `club.*` 宣告式 Action 契約，含 4/10 月會籍確認結算、換綁 Email 與 7 月幹部強制預檢交接）
-  - `docs/04-acceptance-criteria.md`（`AC-USER-01` ～ `AC-USER-09`）
-- **已完成實作檔案**：
-  - `src/types.ts`、`src/config.ts`
-  - `src/utils/rbac-utils.ts`、`src/utils/member-utils.ts`、`src/utils/media-utils.ts`
-  - `src/hooks/validators.ts`、`src/hooks/projections.ts`、`src/hooks/index.ts`
-  - `src/actions/{helpers,settings-officers,members,periods,profile,media,index}.ts`、`src/app.ts`
-  - `tests/unit/{rbac-and-settings,members-and-profile,media}.test.ts`
+  - `docs/01-data-schema.md`（§4：`ClubMeetingConfigDoc`、`ClubMeetingsYearDoc`、`ClubGuestsYearDoc`、`ClubSocialChannelsDoc`）
+  - `docs/02-business-rules.md`（§7：`agenda.write` VPE 專責＋會長代理稽核、4 態例會生命週期、防自我講評、雙層來賓隱私、活動媒體與社群 Strategy 發佈器）
+  - `docs/03-api-contracts.md`（§6～§9：14 個 Phase 2 宣告式 `club.*` Action）
+  - `docs/04-acceptance-criteria.md`（`AC-MEETING-01` ～ `AC-MEETING-09`）
 
 ---
 
 ## 2. 進度清單（Checklist）
-- [x] 升級 `gas-core` 至 `v1.1.0`（含 `gas-core/testing`）與空白骨架初始化
-- [x] 同步 `.agents/`（6 支下游專用 Skills ＋ 部署攔截 Hook）
-- [x] 完成 Phase 1 規格對答並撰寫 `docs/01~04`（使用者、幹部區塊權限、敏感設定、海報照片）
-- [x] 完成 Phase 1 後端（17 個 `club.*` Actions ＋ `clubHooks`）與 Vitest 驗收測試（`AC-USER-01` ～ `AC-USER-09`）並通過 `npm run check`
-- [ ] 規劃後續 Phase 2（例會議程／海報產生器／`admin-web/` 前端介面整合）
+- [x] Phase 1 完成並提交（`7edf0dd`）：分會敏感設定、會員名冊、4/10 月會籍確認結算、7 月幹部強制預檢交接、個人自助設定與 Drive 照片（17 Actions / 10 測試通過）
+- [x] 完成 Phase 2 需求對答與規格文件撰寫（`docs/01~04`）
+- [x] 完成 Phase 2 後端實作、驗收測試與提交（`beb4b58`，全倉 31 Actions / 19 測試通過且 `npm run check` 綠燈）
+- [x] 完成 Phase 2 `/gas-code-review` 語意審查（0 P0 / 5 P1 / 3 P2 / 1 Nit）
+- [x] 修補全部 Phase 2 Code Review 審查項（5 P1 + 3 P2 + 1 Nit）並補齊回歸測試（6 測試檔 / 21 項全綠、`npm run check` 通過）
+- [ ] Phase 3：`admin-web/` 前端介面整合（接上 Phase 1 + Phase 2 真實 API）
 
 ---
 
 ## 3. 待決事項與交接備註（Handoff Notes）
-- Phase 1（分會敏感設定、會員名冊與 4/10 月會籍確認結算、7 月幹部任期與特定區塊權限、個人自助設定與 Avatar／海報照片）已完成實作與驗收測試；待使用者確認合併／提交後，即可規劃 Phase 2（例會議程／海報產生器／`admin-web/` 前端介面整合）。
+- Phase 2 Code Review 全數 9 項修補與回歸測試已完成並驗證綠燈，目前保留於工作區等待提交。
+- 下一步可建立修補提交點，接著進入 Phase 3（`admin-web/` 前端整合）。

@@ -108,3 +108,88 @@
 - **權限分流**：
   - 會員本人或具 `roster.write` / `media.write` 權限之幹部／管理者：一律可讀取（供個人預覽與後台產生海報）。
   - 其餘會員或 `GUEST`：僅於該會員 `membershipStatus === 'ACTIVE'` 且 `allowPublicPhoto === true` 時回傳 `{ mimeType, dataBase64, label }`，否則拋出 `ERR_CLUB_MEDIA_FORBIDDEN`。
+
+---
+
+## 6. Phase 2 — 例會設定與多會範本（Meeting Config）
+
+### `club.meetingConfig.get`
+- **最低角色**：`MEMBER`（`isWriteAction: false`）
+- **回傳**：`{ config: ClubMeetingConfigDoc, lastUpdated: string | null }`（含週期規則、場地、議程範本、自訂獎項字典）
+
+### `club.meetingConfig.update`
+- **最低角色**：`EDITOR`（`isWriteAction: true`，需 `agenda.write` ＋ 2FA）
+- **輸入 Payload**：`{ patch: Partial<ClubMeetingConfigDoc>, proxyReason?: string, expectedLastUpdated?: string | null }`
+- **防呆**：非 VPE 緊急代理必填 `proxyReason`；驗證範本區塊時間與獎項代碼唯一性。
+
+---
+
+## 7. Phase 2 — 例會、議程與會後紀錄（Meetings）
+
+### `club.meeting.list`
+- **最低角色**：`MEMBER`（`isWriteAction: false`）
+- **輸入 Payload**：`{ year?: number, status?: ClubMeetingStatus, meetingType?: ClubMeetingType }`
+- **說明**：讀取 `club-meetings-index.json`；一般會員僅回傳 `PUBLISHED`/`COMPLETED`，幹部可看全部狀態。
+
+### `club.meeting.get`
+- **最低角色**：`MEMBER`（`isWriteAction: false`）
+- **輸入 Payload**：`{ meetingId: string }`
+- **回傳**：`{ meeting: ClubMeetingRecord, computedTimeline: Array<ClubAgendaItemRecord & { startTime: string; endTime: string; displayAssignee: string }>, lastUpdated: string | null }`（`DRAFT` 場次限幹部存取）。
+
+### `club.meeting.createFromTemplate`
+- **最低角色**：`EDITOR`（`isWriteAction: true`，需 `agenda.write` ＋ 2FA）
+- **輸入 Payload**：`{ templateId?: string, meetingType?: ClubMeetingType, date: string, startTime?: string, meetingNo?: string, theme: string, specialTags?: string[], venueId?: string, proxyReason?: string }`
+- **說明**：依分會範本建立新例會（預設 `DRAFT`）並寫入對應年度檔 `club-meetings-YYYY.json` 與索引檔。
+
+### `club.meeting.updateAgenda`
+- **最低角色**：`EDITOR`（`isWriteAction: true`，需 `agenda.write` ＋ 2FA）
+- **輸入 Payload**：`{ meetingId: string, patch: { theme?, 'theme--en'?, date?, startTime?, venueId?, wordOfTheDay?, specialTags?, agendaItems? }, proxyReason?: string, unlockReason?: string, expectedLastUpdated?: string | null }`
+- **防呆**：僅 VPE 專責（會長／OWNER 代理必填 `proxyReason`）；若例會為 `COMPLETED` 須帶 `unlockReason`；驗證 `sp-N`/`ev-N` 防自我講評與在籍身分。
+
+### `club.meeting.setStatus`
+- **最低角色**：`EDITOR`（`isWriteAction: true`，需 `agenda.write` ＋ 2FA）
+- **輸入 Payload**：`{ meetingId: string, status: ClubMeetingStatus, reason?: string, proxyReason?: string, expectedLastUpdated?: string | null }`
+- **說明**：切換 `DRAFT`/`PUBLISHED`/`COMPLETED`/`CANCELLED` 並重建公開與會員視圖投影。
+
+### `club.meeting.updatePostNotes`
+- **最低角色**：`EDITOR`（`isWriteAction: true`，需 `meetingNotes.write` 或 `agenda.write` ＋ 2FA）
+- **輸入 Payload**：`{ meetingId: string, awards?: ClubAwardWinnerRecord[], notes?: string, guestCount?: number, guestPublicLabels?: string[], expectedLastUpdated?: string | null }`
+- **說明**：登錄會後最佳講者等自訂獎項得主、會後備註與去識別化來賓摘要（驗證 `awardId` 存在於分會自訂獎項字典）。
+
+---
+
+## 8. Phase 2 — 會後來賓加密追蹤（Encrypted Guests）
+
+### `club.guest.list`
+- **最低角色**：`EDITOR`（`isWriteAction: false`，需 `guests.write` 或 `agenda.write` ＋ 2FA）
+- **輸入 Payload**：`{ year: number, meetingId?: string, followUpStatus?: string }`
+- **說明**：讀取 `_vault/club-guests-YYYY.enc.json`（僅 VPM / VPE / 會長 / OWNER 可讀）。
+
+### `club.guest.upsert`
+- **最低角色**：`EDITOR`（`isWriteAction: true`，需 `guests.write` 或 `agenda.write` ＋ 2FA）
+- **輸入 Payload**：`{ year: number, guest: Partial<ClubGuestVisitRecord> & { meetingId: string; publicLabel: string } }`
+- **說明**：寫入加密區 `_vault/club-guests-YYYY.enc.json`（完整保護聯絡方式與跟進備註），並自動將該場例會之去識別化 `guestCount` 與 `guestPublicLabels` 同步回例會主檔。
+
+---
+
+## 9. Phase 2 — 活動照片／影片連結與海報／社群發佈（Promotion）
+
+### `club.promo.uploadMeetingPhoto`
+- **最低角色**：`EDITOR`（`isWriteAction: true`，需 `media.write` 或 `agenda.write` ＋ 2FA）
+- **輸入 Payload**：`{ meetingId: string, label?: string, mimeType: ClubAllowedPhotoMime, dataBase64: string, setAsDefault?: boolean }`
+- **防呆**：魔術數字檢核（WebP/JPEG/PNG，禁 SVG）、≤ 500KB、單場上限 10 張，存於 `data/media/meetings/<meetingId>/`。
+
+### `club.promo.updateMediaLinks`
+- **最低角色**：`EDITOR`（`isWriteAction: true`，需 `media.write` 或 `agenda.write` ＋ 2FA）
+- **輸入 Payload**：`{ meetingId: string, externalLinks: ClubMeetingExternalLink[] }`
+- **防呆**：驗證所有外部相簿與影片連結皆為 `https://`（不透過 GAS 上傳影片大檔）。
+
+### `club.promo.renderArtifacts`
+- **最低角色**：`MEMBER`（`isWriteAction: false`；`DRAFT` 場次限幹部預覽）
+- **輸入 Payload**：`{ meetingId: string, lang?: 'zh-TW' | 'en' }`
+- **回傳**：`{ agendaMarkdown: string, agendaHtml: string, posterHtml: string, socialCopyText: string, speakerPhotoIds: string[] }`（全程去識別化，僅引用 `allowPublicPhoto === true` 講者海報照，且不外洩 `memberOnly` 線上連結）。
+
+### `club.promo.publishSocial`
+- **最低角色**：`EDITOR`（`isWriteAction: true`，需 `media.write` ＋ 2FA；正式發佈必帶 `idempotencyKey`）
+- **輸入 Payload**：`{ meetingId: string, channelType: 'line' | 'facebook' | 'webhook', channelId: string, text: string, imagePhotoId?: string, dryRun?: boolean }`
+- **說明**：`dryRun: true` 回傳發送預覽負載；正式發佈由可插拔 Strategy 發佈器呼叫外部社群 API，記錄結果於 `promotion.publishLogs[]` 與 WAL 稽核。

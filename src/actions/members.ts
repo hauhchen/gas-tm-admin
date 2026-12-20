@@ -48,7 +48,7 @@ export function clubCreateMemberActions(hooks: CoreLifecycleHooks): Record<strin
       minRole: 'EDITOR',
       isWriteAction: false,
       handler: (ctx, payload) => {
-        clubAssertAnyScope(ctx, ['roster.write', 'media.write', 'events.write', 'finance.write']);
+        clubAssertAnyScope(ctx, ['roster.write', 'media.write', 'agenda.write', 'meetingNotes.write', 'finance.write']);
         const loaded = clubLoadMembers(ctx);
         const statusFilter = payload.status ? String(payload.status).toUpperCase() : '';
         const kw = payload.keyword ? String(payload.keyword).trim().toLowerCase() : '';

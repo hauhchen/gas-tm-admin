@@ -17,3 +17,16 @@
 - **AC-USER-07（Avatar 與多張海報照獨立儲存與張數／格式防呆）**：`Given` 正式會員上傳合法 WebP/PNG 頭像與海報照，`When` 呼叫 `club.media.uploadPhoto`，`Then` 圖片存於 Drive 獨立檔案且 `club-members.json` 僅含索引（不含 Base64）；上傳 SVG 回傳 `ERR_CLUB_UNSAFE_MEDIA_TYPE`、超過 100KB/500KB 回傳 `ERR_CLUB_MEDIA_TOO_LARGE`、海報照超過 5 張回傳 `ERR_CLUB_MEDIA_LIMIT_EXCEEDED`。
 - **AC-USER-08（海報預設照遞補與刪除清理）**：`Given` 會員已上傳 2 張海報照且第 1 張為預設，`When` 刪除第 1 張，`Then` 對應 Drive 檔被軟刪除且第 2 張自動遞補為 `isDefault: true`。
 - **AC-USER-09（照片隱私授權與公開脫敏）**：`Given` 會員 `allowPublicPhoto === false`，`When` 未登入 `GUEST` 或非相關人員呼叫 `club.media.getPhoto` 或讀取 `public/club-public-members.json`，`Then` 無法取得該會員照片（`ERR_CLUB_MEDIA_FORBIDDEN`）且公開視圖零 `TM-XXX` 與 Email 外洩；會員改設 `allowPublicPhoto: true` 後公開海報才可讀取。
+
+---
+
+## 例會議程、特別活動、會後來賓與海報社群推廣（Phase 2）
+- **AC-MEETING-01（多會範本與特別例會建立）**：`Given` VPE 設定雙週三 19:00 規則與多套範本（標準、`CONTEST` 會內賽、`INDUCTION` 歡迎入會、`ANNIVERSARY` 週年慶）及自訂獎項字典，`When` 呼叫 `club.meeting.createFromTemplate`，`Then` 正確產生 `DRAFT` 例會並寫入對應年度檔 `club-meetings-YYYY.json` 與輕量索引，且 `#pre-meeting` 往前推算不佔主時間軸。
+- **AC-MEETING-02（Agenda 嚴格 VPE 專責與會長緊急代理稽核）**：`Given` 合法 `DRAFT` 例會，`When` `vpm` 或 `vppr` 嘗試呼叫 `club.meeting.updateAgenda`，`Then` 遭拒回傳 `ERR_CLUB_SCOPE_FORBIDDEN`；`When` 會長（`pres`）代理編輯但未帶 `proxyReason`，`Then` 回傳 `ERR_CLUB_PROXY_REASON_REQUIRED`；補上 `proxyReason` 後修改成功並留下 `CLUB_AGENDA_PROXY_EDIT` WAL 稽核。
+- **AC-MEETING-03（演講講評配對與防自我講評）**：`Given` 議程含 `sp-1`（講者 `TM-001`）與 `ev-1`（`targetAnchor: 'sp-1'`），`When` 嘗試將 `ev-1` 指派給同一人 `TM-001` 或指向不存在錨點，`Then` 遭攔截回傳 `ERR_CLUB_AGENDA_INVALID_PAIRING`。
+- **AC-MEETING-04（例會狀態流轉與結案議程鎖定）**：`Given` `DRAFT` 例會不出現於公開視圖，`When` VPE 發布為 `PUBLISHED`，`Then` 自動投影至 `public/club-public-meetings.json`；`When` 轉為 `COMPLETED` 後嘗試未帶 `unlockReason` 修改議程，`Then` 回傳 `ERR_CLUB_AGENDA_LOCKED`。
+- **AC-MEETING-05（多會自訂獎項與會後備註）**：`Given` 分會於 `club-meeting-config.json` 自訂獎項字典，`When` VPE 或秘書（`meetingNotes.write`）呼叫 `club.meeting.updatePostNotes` 登錄最佳講者得主（含來賓獲獎）與備註，`Then` 驗證 `awardId` 合法並成功寫入。
+- **AC-MEETING-06（會後來賓雙層加密隔離）**：`Given` VPM 呼叫 `club.guest.upsert` 寫入含手機與跟進備註的來賓紀錄，`When` 檢查儲存位置與權限，`Then` 個資僅加密存於 `_vault/club-guests-YYYY.enc.json`（一般會員與公關無權讀取），例會主檔與公開視圖僅同步去識別化 `guestCount` 與 `guestPublicLabels`（零手機／Email 外洩）。
+- **AC-MEETING-07（活動精選照與外部影片連結防呆）**：`Given` 公關（`media.write`）上傳精選活動照與外部 YouTube／Google Photos 連結，`Then` 照片獨立存於 `data/media/meetings/<meetingId>/`（攔截 SVG、>500KB、超過 10 張），影片連結僅接受 `https://`（非 `https://` 回傳 `ERR_CLUB_INVALID_EXTERNAL_URL`）。
+- **AC-MEETING-08（一鍵渲染去識別化海報、Markdown 議程與社群文案）**：`Given` 已發布例會，`When` 呼叫 `club.promo.renderArtifacts`，`Then` 產出 Markdown 議程、A4 HTML、4:5 海報 HTML 與社群文案，僅引用 `allowPublicPhoto === true` 講者預設海報照，且零 `TM-XXX`、零 Email、零 `memberOnly` 線上連結外洩。
+- **AC-MEETING-09（可插拔社群 API 發佈、預覽與防重送）**：`Given` 已於 `_vault/club-social-channels.enc.json` 設定 Webhook／LINE／FB 通道，`When` VPPR 先呼叫 `dryRun: true` 預覽再帶 `idempotencyKey` 正式呼叫 `club.promo.publishSocial`，`Then` 透過 Strategy 發佈器呼叫外部端點並寫入 `promotion.publishLogs[]`；同 `idempotencyKey` 重送絕不重複呼叫外部社群 API。

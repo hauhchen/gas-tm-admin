@@ -28,15 +28,15 @@
 | 幹部代碼 | 職稱 | 預設可編輯區塊 (`ClubPermissionScope[]`) |
 | :--- | :--- | :--- |
 | `pres` | 會長 | 全部（映射為 `ADMIN`，含 `settings.write`、`officers.write`） |
-| `vpe` | 教育副社長 | `['events.write', 'roster.write']` |
+| `vpe` | 教育副社長 | `['agenda.write', 'meetingNotes.write', 'roster.write']` |
 | `vpm` | 會員副社長 | `['roster.write', 'guests.write']` |
 | `vppr` | 公關副社長 | `['media.write']` |
-| `sec` | 秘書 | `['roster.write', 'events.write']` |
+| `sec` | 秘書 | `['roster.write', 'meetingNotes.write']` |
 | `treas` | 財務 | `['finance.write']` |
-| `saa` | 總務 | `['events.write']` |
+| `saa` | 總務 | `['meetingNotes.write']` |
 | `ipp` | 前任會長 | `['officers.write']`（或視分會需求以覆寫微調） |
 
-- **會長／管理者覆寫**：可於當屆幹部指派中設定 `extraScopes` / `revokedScopes` 微調單一幹部的區塊權限；唯 **`settings.write` 嚴禁授予非 `ADMIN`/`OWNER` 角色**（雙重保險）。
+- **會長／管理者覆寫**：可於當屆幹部指派中設定 `extraScopes` / `revokedScopes` 微調單一幹部的區塊權限；唯 **`settings.write` 嚴禁授予非 `ADMIN`/`OWNER` 角色**，且 **`agenda.write` 預設僅屬於 `vpe`**（會長與 `OWNER` 僅作緊急代理，修改時強制填寫 `proxyReason` 並寫入 WAL 稽核）。
 - **有效權限計算公式**：`effectiveScopes = (defaultScopes ∪ extraScopes) \ revokedScopes`（若同人當屆兼任多職，取各職聯集）。
 
 ---
@@ -113,3 +113,49 @@
 | `ERR_CLUB_MEDIA_TOO_LARGE` | 圖片超過 `100KB`（Avatar）或 `500KB`（海報照）上限 |
 | `ERR_CLUB_MEDIA_LIMIT_EXCEEDED` | 海報大頭照超過每人 5 張上限 |
 | `ERR_CLUB_MEDIA_FORBIDDEN` | 嘗試存取未授權公開（`allowPublicPhoto: false`）之他人照片 |
+| `ERR_CLUB_AGENDA_LOCKED` | 嘗試直接修改已結案（`COMPLETED`）例會之議程而未提供 `unlockReason` |
+| `ERR_CLUB_PROXY_REASON_REQUIRED` | 非 VPE（會長或 OWNER）緊急代理編輯議程時未填寫 `proxyReason` |
+| `ERR_CLUB_AGENDA_INVALID_PAIRING` | 議程 `sp-N`/`ev-N` 錨點重複、講評目標不存在或講者自我講評 |
+| `ERR_CLUB_INVALID_EXTERNAL_URL` | 活動相簿或影片連結非 `https://` 安全網址 |
+| `ERR_CLUB_SOCIAL_CHANNEL_NOT_CONFIGURED` | 指定的社群發佈通道（LINE / FB / Webhook）尚未設定加密憑證 |
+| `ERR_CLUB_SOCIAL_PUBLISH_FAILED` | 外部社群 API 呼叫失敗（含 HTTP 狀態與原因，寫入 `publishLogs`） |
+
+---
+
+## 7. Phase 2 — 例會議程、特別活動、會後來賓與社群發佈規則
+
+### 7.1 議程（Agenda）專責權限與代理稽核
+- **VPE 專責**：例會議程建立、範本維護、議程內容編輯與狀態發布（`agenda.write`）預設**僅授予當屆 `vpe`（教育副社長）**；其餘幹部（`vpm`/`vppr`/`sec`/`treas`/`saa`）僅具唯讀權限，無法改動議程內容。
+- **會長／OWNER 緊急代理**：僅系統 `OWNER` 與當屆會長（`pres`）可於緊急情境代理修改議程，但 API 強制要求填寫 `proxyReason`（3～200 字），否則拋出 `ERR_CLUB_PROXY_REASON_REQUIRED`，並寫入 `CLUB_AGENDA_PROXY_EDIT` WAL 稽核留證。
+
+### 7.2 時間軸連鎖推算、特別活動與排班防呆
+- **自動連鎖時間軸**：純函式依 `startTime` 與各區塊 `durationMinutes` 自動推算每段起迄時間；`kind === 'pre-meeting'` 採負偏移往前推算（如 19:00 開會、會前 30 分鐘 → 18:30），不消耗主時間軸。
+- **排班與配對防呆**：
+  - 排入正式角色之 `assigneeMemberId` 須存在於名冊（若為 `INACTIVE` 非正式會員，僅允許改填 `assigneeGuestLabel` 作為友會／校友來賓登台，不可佔用正式會員席位）。
+  - 同一場例會 `anchor` 不可重複；`evaluation` 若指定 `targetAnchor`，該目標必須存在且**禁止講者與講評者為同一 `memberId`（防自我講評）**，違反拋出 `ERR_CLUB_AGENDA_INVALID_PAIRING`。
+- **例會狀態流轉**：
+  - `DRAFT`：僅幹部可見，不進入 `public/club-public-meetings.json`。
+  - `PUBLISHED`：自動投影至公開與會員視圖，可供公關（`vppr`）一鍵生成海報與社群發文。
+  - `COMPLETED`：開放登錄會後最佳獎項、備註、來賓與活動媒體；原議程預設鎖定防誤改（若 VPE 需補修正，須帶 `unlockReason` 並留稽核）。
+  - `CANCELLED`：保留記錄與取消原因，不出現在預告清單。
+
+### 7.3 會後來賓分層與隱私紅線
+- **雙層隔離**：詳細個資（`fullName`、`contactInfo`、`followUpNote`）一律寫入加密保險箱 **`_vault/club-guests-YYYY.enc.json`**（僅 `guests.write` VPM / VPE / 會長 / OWNER 可讀寫）；例會主檔（`data/club-meetings-YYYY.json`）與公開視圖僅同步 `guestCount` 與去識別化 `guestPublicLabels`（如「來賓 Sam」）。
+- **轉會籍閉環**：來賓入會成為正式會員後，可於加密來賓檔填寫 `convertedMemberId = TM-XXX` 並標記 `followUpStatus = 'JOINED'`。
+
+### 7.4 活動照片／影片與可插拔社群發佈安全規則
+- **活動照片與影片邊界**：
+  - 精選活動照存於 `data/media/meetings/<meetingId>/`，沿用 Phase 1 魔術數字驗證（僅 WebP/JPEG/PNG，禁 SVG）、單張 ≤ `500KB`、**單場例會上限 `10` 張**（`CLUB_MEETING_PHOTO_MAX_COUNT = 10`）。
+  - 活動相簿與影片一律存 `https://` 外部連結（YouTube / Google Drive / Google Photos / Reels），**嚴禁透過 GAS 上傳影片二進位檔**。
+- **海報與社群發佈（Strategy 外掛 ＋ 防重送）**：
+  - 渲染宣傳海報時，僅引用 `allowPublicPhoto === true` 會員之預設海報照，並強制去識別化（零 `TM-XXX`、零 Email、零 `memberOnly` 線上會議連結）。
+  - `club.promo.publishSocial` 強制由 `media.write`（VPPR）／會長／OWNER **預覽確認後手動觸發**（支援 `dryRun: true`）；正式發佈強制要求帶入 **`idempotencyKey`**（搭配 `gas-core` 冪等中介層防網路重試重複發文）。
+  - 社群通道採用 Strategy 介面（`line` / `facebook` / `webhook`），平台憑證加密存於 `_vault/club-social-channels.enc.json`，每次發佈結果（含 `externalPostId` 或失敗訊息）完整寫入該例會 `promotion.publishLogs[]` 與 WAL 稽核。
+
+### 7.5 彈性擴充架構契約（Pipeline ＋ 3 策略表 ＋ 同步 `ClubMeetingHooks`）
+- **單一純函式編譯管線（`clubCompileMeetingView`）**：所有議程展示、Markdown、A4 HTML、4:5 海報與社群文案一律消費同一個依受眾（`public` / `member` / `staff`）編譯脫敏後的 `ClubCompiledMeetingView`（自動解析 `roles`、`officer:*`、`pathways/projects` 計時規格與 `timerQuickRef`）。
+- **三層可組合策略表**：
+  1. `CLUB_AGENDA_BLOCK_STRATEGIES`：依區塊 `kind` 註冊專屬驗證與格式化（避免 `if/else` 硬編碼特別活動）。
+  2. `CLUB_ARTIFACT_RENDERERS`：可抽換成品渲染器（`markdown` / `agenda-a4-html` / `poster-4x5-html` / `social-copy`，支援 `agendaLayouts` / `posterLayouts` 版型參數）。
+  3. `CLUB_SOCIAL_PUBLISHERS`：可插拔社群發佈策略（`webhook` / `line` / `facebook`）。
+- **同步強型別領域鉤子（`ClubMeetingHooks`）**：提供 `onBeforeAgendaValidate`、`onMeetingStatusChanged`、`onAfterPostNotesSaved`、`onBeforeSocialPublish` 四個零侵入擴充點。

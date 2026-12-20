@@ -8,12 +8,16 @@
 import { CORE_DEFAULTS, GasAppError, baseReadJson, type CoreRequestContext } from 'gas-core';
 import { CLUB_ALL_SCOPES, CLUB_ERRORS, CLUB_FILES, CLUB_LIMITS, CLUB_OFFICER_ROLES } from '../config';
 import type {
+  ClubMeetingConfigDoc,
+  ClubMeetingsYearDoc,
   ClubMembersDoc,
   ClubOfficersDoc,
   ClubSettingsDoc,
 } from '../types';
+import { clubValidateMeetingAgendaItems } from '../utils/agenda-utils';
 import { clubParseMembershipPeriodId, clubParseOfficerTermId } from '../utils/member-utils';
 import { clubFindCurrentOfficerTerm } from '../utils/rbac-utils';
+import { clubAssertSafeHttpsUrl } from '../utils/social-publishers';
 
 const CLUB_CODE_RE = /^[A-Z0-9][A-Z0-9-]{1,19}$/;
 const MEMBER_ID_RE = /^[A-Z0-9][A-Z0-9-]{1,23}$/;
@@ -255,5 +259,69 @@ export function clubValidateOfficersDoc(ctx: CoreRequestContext, nextDoc: ClubOf
 
   if (currentCount > 1) {
     throw new GasAppError(CLUB_ERRORS.ERR_CLUB_OFFICER_TERM_INVALID, '幹部任期表至多僅允許 1 屆為 CURRENT');
+  }
+}
+
+/** 驗證分會例會設定檔（子議程積木、範本與獎項字典鍵值唯一性） */
+export function clubValidateMeetingConfigDoc(doc: ClubMeetingConfigDoc): void {
+  if (!doc || !Array.isArray(doc.sectionDefs) || !Array.isArray(doc.agendaTemplates) || !Array.isArray(doc.awardCategories)) {
+    throw new GasAppError(CLUB_ERRORS.ERR_CLUB_INVALID_PAYLOAD, '例會設定檔結構無效');
+  }
+  const awardIds = new Set<string>();
+  for (const a of doc.awardCategories) {
+    const id = String(a.awardId || '').trim();
+    if (!id || awardIds.has(id)) {
+      throw new GasAppError(CLUB_ERRORS.ERR_CLUB_INVALID_PAYLOAD, `重複或無效之獎項代碼 (${id})`);
+    }
+    awardIds.add(id);
+  }
+  const tplIds = new Set<string>();
+  for (const t of doc.agendaTemplates) {
+    const id = String(t.templateId || '').trim();
+    if (!id || tplIds.has(id)) {
+      throw new GasAppError(CLUB_ERRORS.ERR_CLUB_INVALID_PAYLOAD, `重複或無效之議程範本代碼 (${id})`);
+    }
+    tplIds.add(id);
+  }
+  for (const v of doc.venues || []) {
+    if (v.onlineMeetingUrl) {
+      clubAssertSafeHttpsUrl(v.onlineMeetingUrl, '線上會議連結');
+    }
+  }
+}
+
+/** 驗證年度例會主檔（meetingId 唯一性、議程配對防自我講評、獎項代碼與外部 https 連結檢核） */
+export function clubValidateMeetingsYearDoc(ctx: CoreRequestContext, doc: ClubMeetingsYearDoc): void {
+  if (!doc || !Number.isInteger(doc.year) || !Array.isArray(doc.meetings)) {
+    throw new GasAppError(CLUB_ERRORS.ERR_CLUB_INVALID_PAYLOAD, '年度例會主檔結構無效');
+  }
+  const membersRes = baseReadJson<ClubMembersDoc>(
+    CORE_DEFAULTS.ORG_NAMESPACE,
+    ctx.sitePath,
+    'data',
+    CLUB_FILES.MEMBERS
+  );
+  const membersDoc: ClubMembersDoc =
+    membersRes.ok && membersRes.data ? membersRes.data : { periods: [], members: [], updatedAt: '' };
+
+  const seenIds = new Set<string>();
+  for (const meeting of doc.meetings) {
+    if (!meeting.meetingId || seenIds.has(meeting.meetingId)) {
+      throw new GasAppError(CLUB_ERRORS.ERR_CLUB_INVALID_PAYLOAD, `重複或無效之例會代碼 (${meeting.meetingId})`);
+    }
+    seenIds.add(meeting.meetingId);
+    if (meeting.signupUrl) {
+      clubAssertSafeHttpsUrl(meeting.signupUrl, '報名連結');
+    }
+    clubValidateMeetingAgendaItems(meeting, membersDoc);
+    if ((meeting.media?.photos || []).length > CLUB_LIMITS.MEETING_PHOTO_MAX_COUNT) {
+      throw new GasAppError(
+        CLUB_ERRORS.ERR_CLUB_MEDIA_LIMIT_EXCEEDED,
+        `單場例會精選照片不可超過 ${CLUB_LIMITS.MEETING_PHOTO_MAX_COUNT} 張`
+      );
+    }
+    for (const lk of meeting.media?.externalLinks || []) {
+      clubAssertSafeHttpsUrl(lk.url, lk.kind === 'video' ? '影片連結' : '相簿連結');
+    }
   }
 }

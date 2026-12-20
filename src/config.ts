@@ -1,6 +1,6 @@
 /**
  * @layer app-config
- * @responsibility 演講會 Phase 1 檔名常數、8 主職幹部與預設區塊權限表、媒體容量常數與 ERR_CLUB_* 錯誤碼
+ * @responsibility 演講會 Phase 1~2 檔名常數、8 主職幹部與預設區塊權限表、媒體／投影容量常數與 ERR_CLUB_* 錯誤碼
  * @sideEffects 無
  * @invariants 所有常數以 Object.freeze 唯讀鎖定；數值常數一律帶單位後綴
  */
@@ -15,10 +15,22 @@ export const CLUB_FILES = Object.freeze({
   SETTINGS: 'club-settings.json',
   MEMBERS: 'club-members.json',
   OFFICERS: 'club-officers.json',
+  MEETING_CONFIG: 'club-meeting-config.json',
+  MEETINGS_INDEX: 'club-meetings-index.json',
+  SOCIAL_CHANNELS: 'club-social-channels.enc.json',
   PUBLIC_INFO: 'club-public-info.json',
   PUBLIC_MEMBERS: 'club-public-members.json',
+  PUBLIC_MEETINGS: 'club-public-meetings.json',
   MEMBER_DIRECTORY: 'club-member-directory.json',
 });
+
+export function clubBuildMeetingsYearFileName(year: number): string {
+  return `club-meetings-${year}.json`;
+}
+
+export function clubBuildGuestsYearFileName(year: number): string {
+  return `club-guests-${year}.enc.json`;
+}
 
 export const CLUB_ERRORS = Object.freeze({
   ERR_CLUB_INVALID_PAYLOAD: 'ERR_CLUB_INVALID_PAYLOAD',
@@ -35,6 +47,12 @@ export const CLUB_ERRORS = Object.freeze({
   ERR_CLUB_MEDIA_TOO_LARGE: 'ERR_CLUB_MEDIA_TOO_LARGE',
   ERR_CLUB_MEDIA_LIMIT_EXCEEDED: 'ERR_CLUB_MEDIA_LIMIT_EXCEEDED',
   ERR_CLUB_MEDIA_FORBIDDEN: 'ERR_CLUB_MEDIA_FORBIDDEN',
+  ERR_CLUB_AGENDA_LOCKED: 'ERR_CLUB_AGENDA_LOCKED',
+  ERR_CLUB_PROXY_REASON_REQUIRED: 'ERR_CLUB_PROXY_REASON_REQUIRED',
+  ERR_CLUB_AGENDA_INVALID_PAIRING: 'ERR_CLUB_AGENDA_INVALID_PAIRING',
+  ERR_CLUB_INVALID_EXTERNAL_URL: 'ERR_CLUB_INVALID_EXTERNAL_URL',
+  ERR_CLUB_SOCIAL_CHANNEL_NOT_CONFIGURED: 'ERR_CLUB_SOCIAL_CHANNEL_NOT_CONFIGURED',
+  ERR_CLUB_SOCIAL_PUBLISH_FAILED: 'ERR_CLUB_SOCIAL_PUBLISH_FAILED',
 });
 
 export const CLUB_OFFICER_ROLES: ReadonlyArray<ClubOfficerRoleCode> = Object.freeze([
@@ -52,7 +70,8 @@ export const CLUB_ALL_SCOPES: ReadonlyArray<ClubPermissionScope> = Object.freeze
   'settings.write',
   'officers.write',
   'roster.write',
-  'events.write',
+  'agenda.write',
+  'meetingNotes.write',
   'media.write',
   'guests.write',
   'finance.write',
@@ -61,12 +80,12 @@ export const CLUB_ALL_SCOPES: ReadonlyArray<ClubPermissionScope> = Object.freeze
 export const CLUB_OFFICER_DEFAULT_SCOPES: Readonly<Record<ClubOfficerRoleCode, ReadonlyArray<ClubPermissionScope>>> =
   Object.freeze({
     pres: CLUB_ALL_SCOPES,
-    vpe: Object.freeze<ClubPermissionScope[]>(['events.write', 'roster.write']),
+    vpe: Object.freeze<ClubPermissionScope[]>(['agenda.write', 'meetingNotes.write', 'roster.write']),
     vpm: Object.freeze<ClubPermissionScope[]>(['roster.write', 'guests.write']),
     vppr: Object.freeze<ClubPermissionScope[]>(['media.write']),
-    sec: Object.freeze<ClubPermissionScope[]>(['roster.write', 'events.write']),
+    sec: Object.freeze<ClubPermissionScope[]>(['roster.write', 'meetingNotes.write']),
     treas: Object.freeze<ClubPermissionScope[]>(['finance.write']),
-    saa: Object.freeze<ClubPermissionScope[]>(['events.write']),
+    saa: Object.freeze<ClubPermissionScope[]>(['meetingNotes.write']),
     ipp: Object.freeze<ClubPermissionScope[]>(['officers.write']),
   });
 
@@ -74,9 +93,14 @@ export const CLUB_LIMITS = Object.freeze({
   AVATAR_MAX_BYTES: 100 * 1024,
   POSTER_PHOTO_MAX_BYTES: 500 * 1024,
   POSTER_PHOTO_MAX_COUNT: 5,
+  MEETING_PHOTO_MAX_BYTES: 500 * 1024,
+  MEETING_PHOTO_MAX_COUNT: 10,
   CHANGE_REASON_MIN_CHARS: 3,
   CHANGE_REASON_MAX_CHARS: 200,
   FOUNDED_YEAR_MIN: 1924,
+  MEETING_YEAR_MIN: 1924,
+  MEETING_YEAR_MAX: 2100,
+  PUBLIC_MEETINGS_MAX_COUNT: 24,
   ROLE_CACHE_TTL_SEC: 300,
   GUEST_PHOTO_RATE_LIMIT_PER_HOUR: 120,
 });
