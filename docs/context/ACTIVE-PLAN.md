@@ -27,5 +27,5 @@
 ---
 
 ## 3. 待決事項與交接備註（Handoff Notes）
-- 上游 `gas-core` 已新增 `gas-core/admin-web` 與 `gas-core-web-build` CLI 匯出（待發佈 `v1.2.0` tag 後可將 `gas-tm-admin/package.json` 的 `file:../gas-core` 切回 Git Tag 相依）。
+- 上游 `gas-core` 已正式發佈 `v1.2.0`（含 `gas-core/admin-web` 與 `gas-core-web-build` CLI），`gas-tm-admin` 已切換為 `git+https://github.com/hauhchen/gas-core.git#v1.2.0` 並完成全閘門驗證。
 - `gas-tm-admin` 全倉現涵蓋 51 個 Actions（48 領域 + 3 SDUI）、10 份測試檔、`web/` SPA 與 `npm run dev:web` 本機離線沙盒。
