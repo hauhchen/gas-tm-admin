@@ -458,3 +458,101 @@ export interface ClubGuestsYearDoc {
   updatedAt: string;
 }
 ```
+
+---
+
+## 5. 財務收支、餘額與交接結算（Finance，全程加密存於 `_vault/`）
+
+### 5.1 財務設定與帳戶／分類／標籤字典（`_vault/club-finance-config.enc.json`）
+```ts
+export type ClubFinanceAccountType = 'CASH' | 'BANK' | 'EWALLET' | 'OTHER';
+export type ClubFinanceEntryType = 'INCOME' | 'EXPENSE' | 'TRANSFER';
+export type ClubFinanceEntryStatus = 'POSTED' | 'VOIDED';
+export type ClubFinanceTermStatus = 'OPEN' | 'CLOSED';
+
+export interface ClubFinanceAccountRecord {
+  accountId: string;                  // 例：ACC-CASH / ACC-BANK
+  name: string;                       // 例：現金零用金 / 郵局分會專戶
+  accountType: ClubFinanceAccountType;
+  accountHint?: string;               // 僅幹部可見（例：郵局末五碼 12345，絕不投影至 member 彙總）
+  active: boolean;
+}
+
+export interface ClubFinanceCategoryRecord {
+  categoryId: string;                 // 例：cat-dues / cat-ti-fee / cat-venue / cat-refreshment
+  label: string;
+  flow: 'INCOME' | 'EXPENSE' | 'BOTH';
+  active: boolean;
+}
+
+export interface ClubFinanceConfigDoc {
+  currency: string;                   // 預設 'TWD'
+  memberSummaryVisible: boolean;      // 預設 true（允許一般會員看去識別化彙總報表）
+  accounts: ClubFinanceAccountRecord[];
+  categories: ClubFinanceCategoryRecord[];
+  suggestedTags: string[];            // 常用統計標籤（如 #會費 / #場地費 / #會內賽 / #週年慶）
+  updatedAt: string;
+  updatedBy?: string;
+}
+```
+
+### 5.2 按任期切分之加密帳本（`_vault/club-finance-ledger-<termId>.enc.json`）與索引（`_vault/club-finance-terms-index.enc.json`）
+```ts
+export interface ClubFinanceEntryRecord {
+  entryId: string;                    // 例：FIN-2026-2027-0001
+  date: string;                       // YYYY-MM-DD
+  type: ClubFinanceEntryType;         // INCOME | EXPENSE | TRANSFER
+  amount: number;                     // 正整數（最小貨幣單位，嚴禁浮點數）
+  accountId: string;                  // 入帳帳戶（INCOME）或出帳帳戶（EXPENSE / TRANSFER 轉出）
+  toAccountId?: string;               // TRANSFER 專用：轉入帳戶（須不同於 accountId）
+  categoryId?: string;                // INCOME / EXPENSE 必填主分類
+  title: string;                      // 項目摘要（例：2026-OCT 會員會費、10 月例會場地租金）
+  note?: string;                      // 自由細項備註（僅幹部可見）
+  tags: string[];                     // 多維度統計標籤（正規化為 #tag）
+  receiptNo?: string;                 // 發票／收據號碼
+  receiptUrl?: string;                // 收據掃描檔 https:// 連結
+  relatedMeetingId?: string;
+  relatedVenueId?: string;
+  relatedPeriodId?: string;
+  relatedMemberId?: string;
+  status: ClubFinanceEntryStatus;     // POSTED | VOIDED（禁硬刪除）
+  voidReason?: string;
+  voidedAt?: string;
+  voidedBy?: string;
+  createdAt: string;
+  createdBy: string;
+  updatedAt: string;
+  updatedBy: string;
+}
+
+export interface ClubFinanceClosingSnapshot {
+  settlementDate: string;             // 實際交接結算日（YYYY-MM-DD，可提早或延後）
+  nextTermId?: string;                // 結轉目標下屆任期代碼
+  totalOpeningBalance: number;
+  totalIncome: number;
+  totalExpense: number;
+  netChange: number;
+  totalClosingBalance: number;
+  closingBalancesByAccount: Record<string, number>;
+  handoverNote?: string;
+  incomingTreasurerName?: string;
+  closedAt: string;
+  closedBy: string;
+}
+
+export interface ClubFinanceLedgerDoc {
+  termId: string;                     // 對應幹部任期（如 2026-2027）
+  label?: string;                     // 例：第 12 屆財務帳本
+  startDate: string;                  // 帳本起始日（YYYY-MM-DD，彈性對齊上屆結算日）
+  status: ClubFinanceTermStatus;      // OPEN | CLOSED
+  openingBalances: Record<string, number>; // 各帳戶期初餘額（整數，可由上屆自動結轉）
+  entries: ClubFinanceEntryRecord[];
+  closingSnapshot?: ClubFinanceClosingSnapshot;
+  updatedAt: string;
+  updatedBy?: string;
+}
+```
+
+### 5.3 一般會員去識別化財務彙總投影（`member/club-member-finance-summary.json`）
+- 僅含當前／最近已結算任期之去識別化彙總（`termId`、`status`、`startDate`、`settlementDate`、`currency`、`totalOpeningBalance`、`totalIncome`、`totalExpense`、`netChange`、`totalClosingBalance`、各帳戶名稱與餘額、分類小計、Tag 小計、月份小計）。
+- **嚴禁包含**逐筆明細、`note`、`receiptNo`/`receiptUrl`、`accountHint`、個人姓名或 `TM-XXX`；`public/` 永不輸出任何財務資料。

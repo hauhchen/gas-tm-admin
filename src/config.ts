@@ -19,10 +19,13 @@ export const CLUB_FILES = Object.freeze({
   MEETING_CONFIG: 'club-meeting-config.json',
   MEETINGS_INDEX: 'club-meetings-index.json',
   SOCIAL_CHANNELS: 'club-social-channels.enc.json',
+  FINANCE_CONFIG: 'club-finance-config.enc.json',
+  FINANCE_TERMS_INDEX: 'club-finance-terms-index.enc.json',
   PUBLIC_INFO: 'club-public-info.json',
   PUBLIC_MEMBERS: 'club-public-members.json',
   PUBLIC_MEETINGS: 'club-public-meetings.json',
   MEMBER_DIRECTORY: 'club-member-directory.json',
+  MEMBER_FINANCE_SUMMARY: 'club-member-finance-summary.json',
 });
 
 export function clubBuildMeetingsYearFileName(year: number): string {
@@ -31,6 +34,10 @@ export function clubBuildMeetingsYearFileName(year: number): string {
 
 export function clubBuildGuestsYearFileName(year: number): string {
   return `club-guests-${year}.enc.json`;
+}
+
+export function clubBuildFinanceLedgerFileName(termId: string): string {
+  return `club-finance-ledger-${termId}.enc.json`;
 }
 
 export const CLUB_ERRORS = Object.freeze({
@@ -54,6 +61,8 @@ export const CLUB_ERRORS = Object.freeze({
   ERR_CLUB_INVALID_EXTERNAL_URL: 'ERR_CLUB_INVALID_EXTERNAL_URL',
   ERR_CLUB_SOCIAL_CHANNEL_NOT_CONFIGURED: 'ERR_CLUB_SOCIAL_CHANNEL_NOT_CONFIGURED',
   ERR_CLUB_SOCIAL_PUBLISH_FAILED: 'ERR_CLUB_SOCIAL_PUBLISH_FAILED',
+  ERR_CLUB_FINANCE_TERM_CLOSED: 'ERR_CLUB_FINANCE_TERM_CLOSED',
+  ERR_CLUB_FINANCE_INVALID_ENTRY: 'ERR_CLUB_FINANCE_INVALID_ENTRY',
 });
 
 export const CLUB_OFFICER_ROLES: ReadonlyArray<ClubOfficerRoleCode> = Object.freeze([

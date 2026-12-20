@@ -1,6 +1,6 @@
 /**
  * @layer app
- * @responsibility gas-tm-admin 應用組裝工廠（掛載 Phase 1~2 共 34 個 club.* Actions、clubHooks、clubMeetingHooks 與冪等守衛中介層）
+ * @responsibility gas-tm-admin 應用組裝工廠（掛載全模組共 43 個 club.* Actions、clubHooks、clubMeetingHooks 與冪等守衛中介層）
  * @sideEffects 無
  * @invariants 每次呼叫回傳獨立 GasAppInstance，完整掛載強型別 CoreLifecycleHooks 與社群發佈強制冪等鍵守衛
  */

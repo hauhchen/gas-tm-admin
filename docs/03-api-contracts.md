@@ -213,3 +213,50 @@
 - **最低角色**：`EDITOR`（`isWriteAction: true`，需 `agenda.write` ＋ 2FA；限 VPE／會長／OWNER）
 - **輸入 Payload**：`{ venueId: string, expectedLastUpdated?: string | null }`
 - **防呆**：目標場地須存在且狀態不得為 `ARCHIVED`；切換後自動更新公開投影之常駐場地。
+
+---
+
+## 11. 財務收支、餘額統計與彈性交接結算（Finance，`_vault/club-finance-*`）
+
+### `club.finance.config.get`
+- **最低角色**：`EDITOR`（`isWriteAction: false`）
+- **回傳**：`{ config: ClubFinanceConfigDoc, lastUpdated: string | null }`
+
+### `club.finance.config.update`
+- **最低角色**：`EDITOR`（`isWriteAction: true`，需 `finance.write` ＋ 2FA）
+- **輸入 Payload**：`{ patch: Partial<ClubFinanceConfigDoc>, proxyReason?: string, expectedLastUpdated?: string | null }`
+- **防呆**：非財務長（會長／OWNER）代理必填 `proxyReason`；維護資金帳戶、分類字典、常用 Tag 與會員彙總開關。
+
+### `club.finance.term.list`
+- **最低角色**：`EDITOR`（`isWriteAction: false`）
+- **回傳**：`{ terms: ClubFinanceTermIndexEntry[], total: number }`（列出所有已開立任期帳本之狀態、起始日、結算日與結餘摘要）
+
+### `club.finance.ledger.get`
+- **最低角色**：`EDITOR`（`isWriteAction: false`）
+- **輸入 Payload**：`{ termId: string, type?: 'INCOME' | 'EXPENSE' | 'TRANSFER', accountId?: string, categoryId?: string, tag?: string, includeVoided?: boolean }`
+- **回傳**：`{ ledger: ClubFinanceLedgerDoc, entries: ClubFinanceEntryRecord[], summary: ClubFinanceSummaryView, lastUpdated: string | null }`
+
+### `club.finance.summary.get`
+- **最低角色**：`MEMBER`（`isWriteAction: false`）
+- **輸入 Payload**：`{ termId?: string }`
+- **說明**：一般會員查閱去識別化財務彙總（需 `config.memberSummaryVisible === true`，否則僅幹部可查）；嚴格不回傳逐筆明細、`note`、`accountHint` 或 `TM-XXX`。
+
+### `club.finance.entry.upsert`
+- **最低角色**：`EDITOR`（`isWriteAction: true`，需 `finance.write` ＋ 2FA；支援 `idempotencyKey` 防重送重複入帳）
+- **輸入 Payload**：`{ termId: string, startDate?: string, openingBalances?: Record<string, number>, entry: Partial<ClubFinanceEntryRecord> & { date: string; type: 'INCOME' | 'EXPENSE' | 'TRANSFER'; amount: number; accountId: string; title: string }, proxyReason?: string, unlockReason?: string, expectedLastUpdated?: string | null }`
+- **防呆**：金額必為正整數、`TRANSFER` 須帶不同 `toAccountId`、`receiptUrl` 限 `https://`；`CLOSED` 帳本未帶 `unlockReason` 拋 `ERR_CLUB_FINANCE_TERM_CLOSED`；成功寫入後重建會員財務彙總投影與任期索引。
+
+### `club.finance.entry.void`
+- **最低角色**：`EDITOR`（`isWriteAction: true`，需 `finance.write` ＋ 2FA）
+- **輸入 Payload**：`{ termId: string, entryId: string, voidReason: string, proxyReason?: string, unlockReason?: string, expectedLastUpdated?: string | null }`
+- **防呆**：禁止硬刪除，作廢必填 `voidReason`（3～200 字），作廢分錄立即自衍生餘額排除並保留於明細稽核軌跡。
+
+### `club.finance.report.generate`
+- **最低角色**：`EDITOR`（`isWriteAction: false`）
+- **輸入 Payload**：`{ termId: string, fromDate?: string, toDate?: string, tag?: string, categoryId?: string, accountId?: string, outgoingTreasurerName?: string, incomingTreasurerName?: string, presidentName?: string }`
+- **回傳**：`{ summary: ClubFinanceSummaryView, markdown: string, handoverHtml: string, csv: string }`（含分類統計、Tag 統計、月統計、各帳戶餘額對帳與交接三方簽核欄；CSV 防公式注入）。
+
+### `club.finance.term.close`
+- **最低角色**：`EDITOR`（`isWriteAction: true` ＋ 2FA；限當屆財務長 `treas`、當屆會長 `pres` 或系統 `OWNER`）
+- **輸入 Payload**：`{ termId: string, settlementDate: string, nextTermId?: string, nextStartDate?: string, handoverNote?: string, incomingTreasurerName?: string, expectedLastUpdated?: string | null }`
+- **說明**：彈性交接結算：鎖定 `termId` 帳本（`CLOSED`）並封存 `closingSnapshot`；若提供 `nextTermId`，自動將本屆各帳戶期末餘額 1 元不差結轉為下屆 `openingBalances`，並寫入 `CLUB_FINANCE_TERM_CLOSE` WAL 稽核。

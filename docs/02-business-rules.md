@@ -119,6 +119,8 @@
 | `ERR_CLUB_INVALID_EXTERNAL_URL` | 活動相簿或影片連結非 `https://` 安全網址 |
 | `ERR_CLUB_SOCIAL_CHANNEL_NOT_CONFIGURED` | 指定的社群發佈通道（LINE / FB / Webhook）尚未設定加密憑證 |
 | `ERR_CLUB_SOCIAL_PUBLISH_FAILED` | 外部社群 API 呼叫失敗（含 HTTP 狀態與原因，寫入 `publishLogs`） |
+| `ERR_CLUB_FINANCE_TERM_CLOSED` | 嘗試修改已交接結算（`CLOSED`）任期帳本而未提供 `unlockReason` |
+| `ERR_CLUB_FINANCE_INVALID_ENTRY` | 金額非正整數、帳戶／分類無效、互轉帳戶相同或作廢未填 `voidReason` |
 
 ---
 
@@ -164,4 +166,16 @@
 - **分權維護**：所有當屆幹部（`EDITOR` 以上，含 SAA／VPE／VPM／VPPR／秘書／財務等）皆可透過 `club.venue.upsert` 新增或更新場地清單；**切換常駐預設場地（`club.venue.setDefault`）限 VPE（`agenda.write`）、會長或系統 `OWNER`**。
 - **租借內部資訊隱私隔離**：`rentalInfo`（租金參考、場地聯絡窗口、訂場連結與開門注意事項）與 `createdBy`/`updatedBy` **僅幹部（`EDITOR` 以上）可見**；一般會員呼叫 `club.venue.list`、以及 `public/club-public-info.json`（`defaultVenue`）、`public/club-public-meetings.json` 與所有渲染海報／議程成品一律自動剝離 `rentalInfo`。
 - **安全連結檢核**：所有非空 `mapUrl`、`onlineMeetingUrl` 與 `rentalInfo.bookingUrl` 強制限定 `https://`。
+
+### 7.7 財務收支、衍生餘額與彈性交接結算規則（`_vault/club-finance-*`）
+- **財務長專責 ＋ 會長緊急代理**：收支入帳、作廢與設定維護（`finance.write`）預設**僅授予當屆財務長（`treas`）**；非 `treas` 之會長（`pres`）／`OWNER` 緊急代理編輯帳目時**強制必填 `proxyReason`**（3～200 字）並寫入 `CLUB_FINANCE_PROXY_EDIT` WAL 稽核。
+- **彈性交接結算權**：因分會交接典禮可能提早或延後舉行，`club.finance.term.close` 由**原財務長（`treas`）、原會長（`pres`）或系統 `OWNER`** 於實際交接前手動設定 `settlementDate` 執行結算，鎖定本屆帳本（`CLOSED`）並自動將各帳戶期末餘額結轉為下屆 `nextTermId` 的期初餘額（`openingBalances`），寫入 `CLUB_FINANCE_TERM_CLOSE` WAL 稽核。
+- **會計不變量（衍生餘額與不可硬刪除）**：
+  - 金額一律為**正整數**（`Number.isSafeInteger(amount) && amount > 0`），防浮點誤差。
+  - 各帳戶餘額與總餘額皆由純函式依 `openingBalances + INCOME - EXPENSE ± TRANSFER` 即時推算（`TRANSFER` 帳戶互轉不虛增總收入／總支出）。
+  - 禁止硬刪除帳目，一律以 `club.finance.entry.void` 標記 `VOIDED` 並必填 `voidReason`；已結算（`CLOSED`）帳本預設鎖定，補修正須帶 `unlockReason` 並寫入 `CLUB_FINANCE_UNLOCK_EDIT` WAL 稽核。
+- **三層隱私隔離**：
+  - `public/`：永遠零財務資料。
+  - `MEMBER`（一般會員）：透過 `club.finance.summary.get`（或 `member/club-member-finance-summary.json`）僅見去識別化彙總（總收支、餘額、分類與 Tag 統計），絕不揭露逐筆明細、`note`、`accountHint` 或 `TM-XXX`。
+  - `EDITOR`+（當屆幹部）：可唯讀查詢完整帳本明細與產出交接報表（Markdown / A4 HTML / 防公式注入 CSV）。
 - **同步強型別領域鉤子（`ClubMeetingHooks`）**：提供 `onBeforeAgendaValidate`、`onMeetingStatusChanged`、`onAfterPostNotesSaved`、`onBeforeSocialPublish` 四個零侵入擴充點。

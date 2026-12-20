@@ -17,6 +17,8 @@ import {
 } from 'gas-core';
 import { CLUB_FILES, CLUB_LIMITS } from '../config';
 import type {
+  ClubFinanceConfigDoc,
+  ClubFinanceLedgerDoc,
   ClubMeetingConfigDoc,
   ClubMeetingsYearDoc,
   ClubMembersDoc,
@@ -25,7 +27,10 @@ import type {
   ClubSettingsDoc,
   ClubVenuesDoc,
 } from '../types';
+import { clubBuildDefaultFinanceConfigDoc } from '../utils/finance-utils';
 import { clubFindCurrentOfficerTerm } from '../utils/rbac-utils';
+import { clubRebuildFinanceSummaryProjection } from './finance-projections';
+import { clubValidateFinanceConfigDoc, clubValidateFinanceLedgerDoc } from './finance-validators';
 import { clubRebuildMeetingProjections } from './meeting-projections';
 import { clubBuildRoleSnapshotCacheKey, clubRebuildProjections } from './projections';
 import {
@@ -110,6 +115,17 @@ export const clubHooks: CoreLifecycleHooks = {
       clubValidateMeetingConfigDoc(payload as ClubMeetingConfigDoc);
     } else if (/^data\/club-meetings-\d{4}\.json$/.test(targetPath)) {
       clubValidateMeetingsYearDoc(ctx, payload as ClubMeetingsYearDoc);
+    } else if (targetPath === `_vault/${CLUB_FILES.FINANCE_CONFIG}`) {
+      clubValidateFinanceConfigDoc(payload as ClubFinanceConfigDoc);
+    } else if (/^_vault\/club-finance-ledger-[A-Za-z0-9._-]+\.enc\.json$/.test(targetPath)) {
+      const cfgRes = baseReadJson<ClubFinanceConfigDoc>(
+        CORE_DEFAULTS.ORG_NAMESPACE,
+        ctx.sitePath,
+        '_vault',
+        CLUB_FILES.FINANCE_CONFIG
+      );
+      const financeCfg = cfgRes.ok && cfgRes.data ? cfgRes.data : clubBuildDefaultFinanceConfigDoc();
+      clubValidateFinanceLedgerDoc(payload as ClubFinanceLedgerDoc, financeCfg);
     }
   },
 
@@ -123,6 +139,11 @@ export const clubHooks: CoreLifecycleHooks = {
       /^data\/club-meetings-\d{4}\.json$/.test(targetPath)
     ) {
       clubRebuildMeetingProjections(ctx);
+    } else if (targetPath === `_vault/${CLUB_FILES.FINANCE_CONFIG}`) {
+      clubRebuildFinanceSummaryProjection(ctx);
+    } else if (/^_vault\/club-finance-ledger-([A-Za-z0-9._-]+)\.enc\.json$/.test(targetPath)) {
+      const m = targetPath.match(/^_vault\/club-finance-ledger-([A-Za-z0-9._-]+)\.enc\.json$/);
+      clubRebuildFinanceSummaryProjection(ctx, m ? m[1] : undefined);
     }
   },
 

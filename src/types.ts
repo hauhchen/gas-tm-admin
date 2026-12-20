@@ -27,6 +27,7 @@ export type ClubOfficerRoleCode = 'pres' | 'vpe' | 'vpm' | 'vppr' | 'sec' | 'tre
 export type ClubOfficerTermStatus = 'UPCOMING' | 'CURRENT' | 'ARCHIVED';
 
 export * from './types-meetings';
+export * from './types-finance';
 
 export type ClubPermissionScope =
   | 'settings.write'
