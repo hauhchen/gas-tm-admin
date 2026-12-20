@@ -1,6 +1,6 @@
 /**
  * @layer app-actions
- * @responsibility 演講會 Phase 1 + Phase 2 + 場地 + 財務 + 資產 共 48 個宣告式 club.* API Actions 統一組裝入口
+ * @responsibility 演講會 Phase 1~3 共 51 個宣告式 Actions 統一組裝入口（48 個 club.* ＋ 3 個 admin-web SDUI 橋接）
  * @sideEffects 無（純組裝）
  * @invariants 所有 Action 皆屬於 club.* 命名空間，嚴禁與 gas-core 11 個保留命名空間衝突
  */
@@ -19,6 +19,7 @@ import { clubCreatePeriodActions } from './periods';
 import { clubCreateProfileActions } from './profile';
 import { clubCreatePromoActions } from './promo';
 import { clubCreateSettingsAndOfficerActions } from './settings-officers';
+import { clubCreateUiSduiActions } from './ui-sdui';
 import { clubCreateVenueActions } from './venues';
 
 /** 鏈式組合預設與自訂 ClubMeetingHooks，確保預設安全防外洩守衛與狀態轉場稽核永不被覆寫停用 */
@@ -46,13 +47,13 @@ function composeMeetingHooks(base: ClubMeetingHooks, custom?: ClubMeetingHooks):
   };
 }
 
-/** 建立演講會所有宣告式 API Actions 註冊表（48 個） */
+/** 建立演講會所有宣告式 API Actions 註冊表（48 個 club.* ＋ 3 個 SDUI 橋接） */
 export function clubCreateActions(
   hooks: CoreLifecycleHooks,
   meetingHooks?: ClubMeetingHooks
 ): Record<string, CoreActionDefinition> {
   const effectiveMeetingHooks = composeMeetingHooks(clubDefaultMeetingHooks, meetingHooks);
-  return {
+  const domainActions: Record<string, CoreActionDefinition> = {
     ...clubCreateSettingsAndOfficerActions(hooks),
     ...clubCreateMemberActions(hooks),
     ...clubCreatePeriodActions(hooks),
@@ -65,5 +66,9 @@ export function clubCreateActions(
     ...clubCreatePromoActions(hooks, effectiveMeetingHooks),
     ...clubCreateFinanceActions(),
     ...clubCreateAssetActions(hooks),
+  };
+  return {
+    ...domainActions,
+    ...clubCreateUiSduiActions(domainActions),
   };
 }

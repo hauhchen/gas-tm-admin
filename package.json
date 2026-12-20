@@ -5,17 +5,20 @@
   "type": "module",
   "description": "Toastmasters / Speaking Club Management Backend powered by gas-core (Google Apps Script V8 + Google Drive)",
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p web/tsconfig.json --noEmit",
     "test": "vitest run",
     "build": "gas-core-build --entry=src/index.ts --outDir=dist",
-    "check": "npm run typecheck && npm run test && npm run build",
+    "build:web": "gas-core-web-build --entry=web/main.ts --html=web/index.html --outDir=dist/web --title=\"Toastmasters Admin\"",
+    "build:web:pwa": "gas-core-web-build --entry=web/main.ts --html=web/index.html --outDir=dist/web --title=\"Toastmasters Admin\" --pwa",
+    "dev:web": "npm run build:web && tsx scripts/dev-web-server.ts",
+    "check": "npm run typecheck && npm run test && npm run build && npm run build:web",
     "push": "npm run check && clasp push -f",
     "deploy": "npm run push && clasp deploy",
     "ops:demo": "gas-core-demo",
     "ops:decrypt": "gas-core-decrypt"
   },
   "dependencies": {
-    "gas-core": "git+https://github.com/hauhchen/gas-core.git#v1.1.0"
+    "gas-core": "file:../gas-core"
   },
   "devDependencies": {
     "@google/clasp": "^2.4.2",

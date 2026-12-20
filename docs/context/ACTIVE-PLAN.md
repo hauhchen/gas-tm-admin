@@ -21,11 +21,11 @@
 - [x] 完成 Phase 2 `/gas-code-review` 語意審查並修補全部 9 項（整合至 `d675b0f`）
 - [x] 完成獨立租用場地清單模組（`data/club-venues.json`、`club.venue.list/upsert/setDefault`、`rentalInfo` 幹部限定隱私隔離與 `AC-VENUE-01~03`；提交於 `952481c`）
 - [x] 完成財務收支、衍生餘額與彈性交接結算模組及 `/gas-code-review` 修補（提交於 `9f3837e`）
-- [x] 完成分會資產與借用設備清冊模組（`data/club-assets.json`、5 個 `club.asset.*` Actions、SAA 主責＋非 SAA 異動留痕、批次移交與交接盤點報表、`AC-ASSET-01~04`；全倉 48 Actions / 9 測試檔 34 項全綠）
-- [ ] Phase 3：`admin-web/` 前端介面整合（接上全 6 大後端模組真實 API）
+- [x] 完成分會資產與借用設備清冊模組（提交於 `00d181c`）
+- [x] 完成 Phase 3 前端整合（`gas-core/admin-web` 正式匯出、`app.bootstrap`/`page.load`/`batch.commit` SDUI 橋接、`web/` 8 大模組頁面、本機多角色沙盒 `npm run dev:web` 與可選 `--pwa` 打包）
 
 ---
 
 ## 3. 待決事項與交接備註（Handoff Notes）
-- 分會資產與借用設備模組已完成並通過 `npm run check`（34/34 測試與 GAS 打包全綠），目前保留於工作區等待審查與提交。
-- 後端六大核心領域（分會設定與幹部／會員名冊與媒體／三層議程與活動推廣／租用場地清單／財務收支與交接結算／分會自有與借用資產）已全數就緒，審查提交後即可進入 Phase 3（`admin-web/` 前端整合）。
+- 上游 `gas-core` 已新增 `gas-core/admin-web` 與 `gas-core-web-build` CLI 匯出（待發佈 `v1.2.0` tag 後可將 `gas-tm-admin/package.json` 的 `file:../gas-core` 切回 Git Tag 相依）。
+- `gas-tm-admin` 全倉現涵蓋 51 個 Actions（48 領域 + 3 SDUI）、10 份測試檔、`web/` SPA 與 `npm run dev:web` 本機離線沙盒。
