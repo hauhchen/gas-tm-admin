@@ -1,6 +1,6 @@
 /**
  * @layer app-actions
- * @responsibility 演講會 Phase 1 + Phase 2 + 場地 + 財務 共 43 個宣告式 club.* API Actions 統一組裝入口
+ * @responsibility 演講會 Phase 1 + Phase 2 + 場地 + 財務 + 資產 共 48 個宣告式 club.* API Actions 統一組裝入口
  * @sideEffects 無（純組裝）
  * @invariants 所有 Action 皆屬於 club.* 命名空間，嚴禁與 gas-core 11 個保留命名空間衝突
  */
@@ -8,6 +8,7 @@
 import type { CoreActionDefinition, CoreLifecycleHooks } from 'gas-core';
 import { clubDefaultMeetingHooks } from '../hooks/meeting-hooks';
 import type { ClubMeetingHooks } from '../types';
+import { clubCreateAssetActions } from './assets';
 import { clubCreateFinanceActions } from './finance';
 import { clubCreateGuestActions } from './guests';
 import { clubCreateMediaActions } from './media';
@@ -45,7 +46,7 @@ function composeMeetingHooks(base: ClubMeetingHooks, custom?: ClubMeetingHooks):
   };
 }
 
-/** 建立演講會所有宣告式 API Actions 註冊表（43 個） */
+/** 建立演講會所有宣告式 API Actions 註冊表（48 個） */
 export function clubCreateActions(
   hooks: CoreLifecycleHooks,
   meetingHooks?: ClubMeetingHooks
@@ -63,5 +64,6 @@ export function clubCreateActions(
     ...clubCreateGuestActions(hooks),
     ...clubCreatePromoActions(hooks, effectiveMeetingHooks),
     ...clubCreateFinanceActions(),
+    ...clubCreateAssetActions(hooks),
   };
 }

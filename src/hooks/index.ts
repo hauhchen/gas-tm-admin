@@ -17,6 +17,7 @@ import {
 } from 'gas-core';
 import { CLUB_FILES, CLUB_LIMITS } from '../config';
 import type {
+  ClubAssetsDoc,
   ClubFinanceConfigDoc,
   ClubFinanceLedgerDoc,
   ClubMeetingConfigDoc,
@@ -29,6 +30,7 @@ import type {
 } from '../types';
 import { clubBuildDefaultFinanceConfigDoc } from '../utils/finance-utils';
 import { clubFindCurrentOfficerTerm } from '../utils/rbac-utils';
+import { clubValidateAssetsDoc } from './asset-validators';
 import { clubRebuildFinanceSummaryProjection } from './finance-projections';
 import { clubValidateFinanceConfigDoc, clubValidateFinanceLedgerDoc } from './finance-validators';
 import { clubRebuildMeetingProjections } from './meeting-projections';
@@ -111,6 +113,8 @@ export const clubHooks: CoreLifecycleHooks = {
       clubValidateOfficersDoc(ctx, payload as ClubOfficersDoc);
     } else if (targetPath === `data/${CLUB_FILES.VENUES}`) {
       clubValidateVenuesDoc(payload as ClubVenuesDoc);
+    } else if (targetPath === `data/${CLUB_FILES.ASSETS}`) {
+      clubValidateAssetsDoc(ctx, payload as ClubAssetsDoc);
     } else if (targetPath === `data/${CLUB_FILES.MEETING_CONFIG}`) {
       clubValidateMeetingConfigDoc(payload as ClubMeetingConfigDoc);
     } else if (/^data\/club-meetings-\d{4}\.json$/.test(targetPath)) {

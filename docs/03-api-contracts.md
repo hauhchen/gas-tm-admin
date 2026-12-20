@@ -260,3 +260,32 @@
 - **最低角色**：`EDITOR`（`isWriteAction: true` ＋ 2FA；限當屆財務長 `treas`、當屆會長 `pres` 或系統 `OWNER`）
 - **輸入 Payload**：`{ termId: string, settlementDate: string, nextTermId?: string, nextStartDate?: string, handoverNote?: string, incomingTreasurerName?: string, expectedLastUpdated?: string | null }`
 - **說明**：彈性交接結算：鎖定 `termId` 帳本（`CLOSED`）並封存 `closingSnapshot`；若提供 `nextTermId`，自動將本屆各帳戶期末餘額 1 元不差結轉為下屆 `openingBalances`，並寫入 `CLUB_FINANCE_TERM_CLOSE` WAL 稽核。
+
+---
+
+## 12. 資產與借用設備清冊（Assets，`data/club-assets.json`）
+
+### `club.asset.list`
+- **最低角色**：`MEMBER`（`isWriteAction: false`）
+- **輸入 Payload**：`{ ownershipType?: ClubAssetOwnershipType, status?: ClubAssetStatus, category?: ClubAssetCategory, custodianMemberId?: string, bringToRegularMeeting?: boolean, includeClosed?: boolean }`
+- **隱私守衛**：全體會員可唯讀查閱設備清單與目前保管狀態；一般 `MEMBER` 自動剝離 `serialNo`、`ownerContactNote`、`createdBy`/`updatedBy` 與移交 `recordedBy`。
+
+### `club.asset.upsert`
+- **最低角色**：`EDITOR`（`isWriteAction: true` ＋ 2FA）
+- **輸入 Payload**：`{ asset: Partial<ClubAssetRecord> & { name: string }, changeNote?: string, expectedLastUpdated?: string | null }`
+- **防呆**：自動配置 `AST-001` 流水號；檢核所有權欄位、`purchaseAmount` 正整數與 `photoUrl` 為 `https://`；非當屆 `saa` 變更必寫入 `CLUB_ASSET_NON_SAA_CHANGE` WAL 稽核。
+
+### `club.asset.transferCustody`
+- **最低角色**：`EDITOR`（`isWriteAction: true` ＋ 2FA）
+- **輸入 Payload**：`{ assetIds: string[], toCustodianMemberId?: string, toCustodianLabel?: string, storageLocation?: string, transferDate?: string, note?: string, expectedLastUpdated?: string | null }`
+- **說明**：支援單件或批次（交接整批公物）移交保管人，單次 `coreMutateSsot` 寫入並更新 `custodyHistory[]` 與 `CLUB_ASSET_CUSTODY_TRANSFER` 稽核；非 `saa` 操作同步留存 `CLUB_ASSET_NON_SAA_CHANGE`。
+
+### `club.asset.returnOrRetire`
+- **最低角色**：`EDITOR`（`isWriteAction: true` ＋ 2FA；`RETIRED` 限 `saa`/`treas`/`pres`/`OWNER`）
+- **輸入 Payload**：`{ assetId: string, action: 'RETURN' | 'RETIRE', date?: string, reason: string, expectedLastUpdated?: string | null }`
+- **防呆**：借用物歸還標記 `RETURNED`、公產報廢標記 `RETIRED`（禁止硬刪除）；強制必填 `reason`（3～200 字）。
+
+### `club.asset.report.generate`
+- **最低角色**：`EDITOR`（`isWriteAction: false`）
+- **輸入 Payload**：`{ outgoingCustodianName?: string, incomingSaaName?: string, presidentName?: string }`
+- **回傳**：`{ summary: ClubAssetSummaryView, packingList: ClubAssetRecord[], markdown: string, handoverHtml: string, csv: string }`（分區列示「分會自有」與「個人／外部借用」、例會攜帶清單、`INACTIVE` 會員未點交提醒與三方簽核欄）。

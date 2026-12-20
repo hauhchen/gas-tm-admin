@@ -556,3 +556,75 @@ export interface ClubFinanceLedgerDoc {
 ### 5.3 一般會員去識別化財務彙總投影（`member/club-member-finance-summary.json`）
 - 僅含當前／最近已結算任期之去識別化彙總（`termId`、`status`、`startDate`、`settlementDate`、`currency`、`totalOpeningBalance`、`totalIncome`、`totalExpense`、`netChange`、`totalClosingBalance`、各帳戶名稱與餘額、分類小計、Tag 小計、月份小計）。
 - **嚴禁包含**逐筆明細、`note`、`receiptNo`/`receiptUrl`、`accountHint`、個人姓名或 `TM-XXX`；`public/` 永不輸出任何財務資料。
+
+---
+
+## 6. 分會資產與借用設備清冊（Assets，`data/club-assets.json`）
+
+```ts
+export type ClubAssetCategory =
+  | 'LAPTOP'      // 筆電
+  | 'PROJECTOR'   // 投影機
+  | 'TIMER'       // 計時燈／計時工具
+  | 'AUDIO'       // 麥克風／喇叭／音響
+  | 'MEETING_KIT' // 會旗／議事槌／講台／海報架
+  | 'ACCESSORY'   // 延長線／HDMI 轉接頭／線材
+  | 'OTHER';      // 其他設備
+
+export type ClubAssetOwnershipType =
+  | 'CLUB_OWNED'      // 分會添購／自有公產
+  | 'MEMBER_LOANED'   // 會員長期出借
+  | 'EXTERNAL_LOANED'; // 外部單位／非會員借用
+
+export type ClubAssetStatus = 'IN_USE' | 'NEEDS_REPAIR' | 'RETURNED' | 'RETIRED';
+
+export interface ClubAssetCustodyRecord {
+  transferId: string;
+  date: string;                       // YYYY-MM-DD
+  fromCustodianLabel: string;
+  toCustodianMemberId?: string;
+  toCustodianLabel: string;
+  note?: string;
+  recordedAt: string;
+  recordedBy: string;                 // 一般會員查詢時自動剝離
+}
+
+export interface ClubAssetRecord {
+  assetId: string;                    // 自動配號 AST-001
+  name: string;
+  category: ClubAssetCategory;
+  brandModel?: string;
+  serialNo?: string;                  // 僅幹部可見
+  ownershipType: ClubAssetOwnershipType;
+  ownerMemberId?: string;             // MEMBER_LOANED 必填（TM-XXX）
+  ownerExternalName?: string;         // EXTERNAL_LOANED 必填
+  ownerContactNote?: string;          // 僅幹部可見
+  loanTermsNote?: string;             // 借用約定說明
+  acquiredDate?: string;              // YYYY-MM-DD
+  purchaseAmount?: number;            // 正整數（分會添購參考金額）
+  relatedFinanceEntryId?: string;     // 選填：關聯財務支出單號 FIN-...
+  status: ClubAssetStatus;            // IN_USE | NEEDS_REPAIR | RETURNED | RETIRED
+  custodianMemberId?: string;         // 目前保管會員 TM-XXX
+  custodianLabel?: string;            // 目前保管人稱呼／寄放對象
+  storageLocation?: string;           // 存放位置提示（例：SAA 家中／會所寄放櫃）
+  bringToRegularMeeting: boolean;     // 是否為例會必帶裝備
+  conditionNote?: string;             // 設備現況／待修備註
+  photoUrl?: string;                  // 設備照片／保固書 https:// 連結
+  tags: string[];
+  returnedDate?: string;              // RETURNED 歸還日
+  returnNote?: string;
+  retiredDate?: string;               // RETIRED 報廢／除帳日
+  retiredReason?: string;             // RETIRED 必填原因
+  custodyHistory: ClubAssetCustodyRecord[]; // 保留最近 30 筆移交軌跡
+  createdAt: string;
+  createdBy: string;                  // 一般會員查詢時自動剝離
+  updatedAt: string;
+  updatedBy: string;                  // 一般會員查詢時自動剝離
+}
+
+export interface ClubAssetsDoc {
+  assets: ClubAssetRecord[];
+  updatedAt: string;
+  updatedBy?: string;
+}
+```

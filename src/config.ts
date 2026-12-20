@@ -16,6 +16,7 @@ export const CLUB_FILES = Object.freeze({
   MEMBERS: 'club-members.json',
   OFFICERS: 'club-officers.json',
   VENUES: 'club-venues.json',
+  ASSETS: 'club-assets.json',
   MEETING_CONFIG: 'club-meeting-config.json',
   MEETINGS_INDEX: 'club-meetings-index.json',
   SOCIAL_CHANNELS: 'club-social-channels.enc.json',
@@ -111,6 +112,7 @@ export const CLUB_LIMITS = Object.freeze({
   MEETING_YEAR_MIN: 1924,
   MEETING_YEAR_MAX: 2100,
   PUBLIC_MEETINGS_MAX_COUNT: 24,
+  ASSET_HISTORY_MAX_ITEMS: 30,
   ROLE_CACHE_TTL_SEC: 300,
   GUEST_PHOTO_RATE_LIMIT_PER_HOUR: 120,
 });

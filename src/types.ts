@@ -28,6 +28,7 @@ export type ClubOfficerTermStatus = 'UPCOMING' | 'CURRENT' | 'ARCHIVED';
 
 export * from './types-meetings';
 export * from './types-finance';
+export * from './types-assets';
 
 export type ClubPermissionScope =
   | 'settings.write'

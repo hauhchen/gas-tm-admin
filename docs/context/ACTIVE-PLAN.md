@@ -20,11 +20,12 @@
 - [x] 完成 Phase 2 後端實作、驗收測試與提交（`beb4b58`，全倉 31 Actions / 19 測試通過且 `npm run check` 綠燈）
 - [x] 完成 Phase 2 `/gas-code-review` 語意審查並修補全部 9 項（整合至 `d675b0f`）
 - [x] 完成獨立租用場地清單模組（`data/club-venues.json`、`club.venue.list/upsert/setDefault`、`rentalInfo` 幹部限定隱私隔離與 `AC-VENUE-01~03`；提交於 `952481c`）
-- [x] 完成財務收支、衍生餘額與彈性交接結算模組及 `/gas-code-review` 修補（`_vault/club-finance-*`、9 個 `club.finance.*` Actions、三格式交接報表、會員去識別化彙總與 `AC-FINANCE-01~05`＋回歸測試；全倉 43 Actions / 8 測試檔 30 項全綠）
-- [ ] Phase 3：`admin-web/` 前端介面整合（接上 Phase 1 + Phase 2 + 場地 + 財務真實 API）
+- [x] 完成財務收支、衍生餘額與彈性交接結算模組及 `/gas-code-review` 修補（提交於 `9f3837e`）
+- [x] 完成分會資產與借用設備清冊模組（`data/club-assets.json`、5 個 `club.asset.*` Actions、SAA 主責＋非 SAA 異動留痕、批次移交與交接盤點報表、`AC-ASSET-01~04`；全倉 48 Actions / 9 測試檔 34 項全綠）
+- [ ] Phase 3：`admin-web/` 前端介面整合（接上全 6 大後端模組真實 API）
 
 ---
 
 ## 3. 待決事項與交接備註（Handoff Notes）
-- 財務收支與彈性交接結算模組（含全部 5 項審查修補與回歸測試）已通過 `npm run check`（30/30 測試與 GAS 打包全綠），目前保留於工作區等待提交。
-- 後端核心五大領域（分會設定與幹部／會員名冊與媒體／三層議程與活動推廣／租用場地清單／財務收支與交接結算）已全數就緒，提交後即可進入 Phase 3（`admin-web/` 前端整合）。
+- 分會資產與借用設備模組已完成並通過 `npm run check`（34/34 測試與 GAS 打包全綠），目前保留於工作區等待審查與提交。
+- 後端六大核心領域（分會設定與幹部／會員名冊與媒體／三層議程與活動推廣／租用場地清單／財務收支與交接結算／分會自有與借用資產）已全數就緒，審查提交後即可進入 Phase 3（`admin-web/` 前端整合）。

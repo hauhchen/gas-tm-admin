@@ -178,4 +178,14 @@
   - `public/`：永遠零財務資料。
   - `MEMBER`（一般會員）：透過 `club.finance.summary.get`（或 `member/club-member-finance-summary.json`）僅見去識別化彙總（總收支、餘額、分類與 Tag 統計），絕不揭露逐筆明細、`note`、`accountHint` 或 `TM-XXX`。
   - `EDITOR`+（當屆幹部）：可唯讀查詢完整帳本明細與產出交接報表（Markdown / A4 HTML / 防公式注入 CSV）。
+
+### 7.8 資產與借用設備管理規則（`data/club-assets.json`）
+- **SAA 主責管理 ＋ 他幹部異動強制留痕**：
+  - 設備清冊平常由**糾察員（`saa`）**主責維護與保管移交；其餘當屆幹部（`EDITOR`+）在協助採購、代帶設備或緊急情況下亦可執行 `club.asset.upsert` / `transferCustody` / `returnOrRetire`，但**只要操作者非當屆 `saa`，系統必於寫入成功後自動寫入 `CLUB_ASSET_NON_SAA_CHANGE` WAL 稽核**（記錄操作者 Email、所屬幹部職稱、異動動作與 `changeNote`）。
+  - **公產報廢除帳（`RETIRED`）限 `saa` / `treas` / `pres` / `OWNER`** 執行，並強制必填 `reason`（3～200 字）；禁止硬刪除既有資產。
+- **所有權與保管人分離不變量**：
+  - `MEMBER_LOANED` 必綁定有效 `ownerMemberId`（`TM-XXX`）；`EXTERNAL_LOANED` 必填 `ownerExternalName`；`RETURNED` 僅適用於借用物（不可用於 `CLUB_OWNED`）；`RETIRED` 僅適用於 `CLUB_OWNED`。
+  - 支援**單件或批次移交保管人（`transferCustody`）**，單次 `coreMutateSsot` 寫入並追加 `custodyHistory[]`（保留最近 30 筆防單檔膨脹）。
+  - 盤點報表自動比對會員名冊，若 `INACTIVE` 非正式會員仍列為使用中設備的**保管人或出借人**，自動產生 `inactiveMemberAlerts` 提醒點交／歸還。
+- **隱私邊界**：`public/` 零資產資料；全體會員（`MEMBER`+）可唯讀呼叫 `club.asset.list` 查看設備清冊與保管狀況，但系統自動剝離 `serialNo`、`ownerContactNote`、`createdBy`、`updatedBy` 與移交紀錄 `recordedBy`。
 - **同步強型別領域鉤子（`ClubMeetingHooks`）**：提供 `onBeforeAgendaValidate`、`onMeetingStatusChanged`、`onAfterPostNotesSaved`、`onBeforeSocialPublish` 四個零侵入擴充點。
