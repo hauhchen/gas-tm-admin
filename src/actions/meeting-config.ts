@@ -52,7 +52,6 @@ export function clubCreateMeetingConfigActions(
 
         const nextDoc: ClubMeetingConfigDoc = {
           scheduleRule: patch.scheduleRule || prev.scheduleRule,
-          venues: Array.isArray(patch.venues) ? patch.venues : prev.venues,
           rolesDict: Array.isArray(patch.rolesDict) ? patch.rolesDict : prev.rolesDict,
           sectionDefs: Array.isArray(patch.sectionDefs) ? patch.sectionDefs : prev.sectionDefs,
           pathways: Array.isArray(patch.pathways) ? patch.pathways : prev.pathways,

@@ -468,11 +468,15 @@ describe('Phase 2 — 三層議程編譯、VPE 專責治理與會後獎項 (AC-M
 
     // 2. 場地 onlineMeetingUrl 須為 https://
     const badVenueUrl = app.dispatch({
-      action: 'club.meetingConfig.update',
+      action: 'club.venue.upsert',
       auth: vpeAuth,
       payload: {
-        patch: {
-          venues: [{ venueId: 'v-bad', name: '測試場地', onlineMeetingUrl: 'http://zoom.us/j/123', onlineUrlMemberOnly: true }],
+        venue: {
+          venueId: 'v-bad',
+          name: '測試場地',
+          venueType: 'HYBRID',
+          onlineMeetingUrl: 'http://zoom.us/j/123',
+          onlineUrlMemberOnly: true,
         },
       },
     });

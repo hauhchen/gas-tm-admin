@@ -16,6 +16,7 @@ import type {
   ClubRoleDictRecord,
   ClubSectionDefRecord,
   ClubSpeechProjectRecord,
+  ClubVenuesDoc,
 } from '../types';
 
 export const CLUB_DEFAULT_ROLES_DICT: ReadonlyArray<ClubRoleDictRecord> = Object.freeze([
@@ -235,7 +236,26 @@ export function clubBuildDefaultTemplates(): ClubAgendaTemplateRecord[] {
   ];
 }
 
-/** 建立預設之分會例會設定檔（雙週三 19:00、2 小時、18+ 子議程積木與 4 套範本） */
+/** 建立預設之獨立場地清單主檔（data/club-venues.json） */
+export function clubBuildDefaultVenuesDoc(): ClubVenuesDoc {
+  return {
+    defaultVenueId: 'LOC-01',
+    venues: [
+      {
+        venueId: 'LOC-01',
+        name: '預設例會場地',
+        'name--en': 'Default Meeting Venue',
+        venueType: 'PHYSICAL',
+        status: 'ACTIVE',
+        onlineUrlMemberOnly: true,
+      },
+    ],
+    updatedAt: new Date(0).toISOString(),
+    updatedBy: 'system',
+  };
+}
+
+/** 建立預設之分會例會設定檔（雙週三 19:00、2 小時、23 塊子議程積木與 4 套範本） */
 export function clubBuildDefaultMeetingConfigDoc(): ClubMeetingConfigDoc {
   return {
     scheduleRule: {
@@ -244,14 +264,6 @@ export function clubBuildDefaultMeetingConfigDoc(): ClubMeetingConfigDoc {
       defaultStartTime: '19:00',
       defaultDurationMinutes: 120,
     },
-    venues: [
-      {
-        venueId: 'LOC-01',
-        name: '預設例會場地',
-        'name--en': 'Default Meeting Venue',
-        onlineUrlMemberOnly: true,
-      },
-    ],
     rolesDict: CLUB_DEFAULT_ROLES_DICT.map((r) => ({ ...r })),
     sectionDefs: CLUB_DEFAULT_SECTION_DEFS.map((s) => ({ ...s })),
     pathways: CLUB_DEFAULT_PATHWAYS.map((p) => ({ ...p })),

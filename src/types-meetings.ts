@@ -36,17 +36,63 @@ export interface ClubScheduleRule {
   weekday: 0 | 1 | 2 | 3 | 4 | 5 | 6;
   defaultStartTime: string;
   defaultDurationMinutes: number;
-  defaultVenueId?: string;
+}
+
+export type ClubVenueType = 'PHYSICAL' | 'ONLINE' | 'HYBRID';
+
+export type ClubVenueStatus = 'ACTIVE' | 'BACKUP' | 'ARCHIVED';
+
+/** 租用場地內部資訊（僅幹部可見，嚴禁外洩至一般會員、海報或公開投影） */
+export interface ClubVenueRentalInfo {
+  feeSummary?: string;
+  contactName?: string;
+  contactInfo?: string;
+  bookingUrl?: string;
+  accessNotes?: string;
 }
 
 export interface ClubVenueRecord {
   venueId: string;
   name: string;
   'name--en'?: string;
+  venueType: ClubVenueType;
+  status: ClubVenueStatus;
   address?: string;
+  'address--en'?: string;
+  roomInfo?: string;
+  mapUrl?: string;
   transportHint?: string;
+  capacity?: number;
+  equipment?: string;
   onlineMeetingUrl?: string;
   onlineUrlMemberOnly: boolean;
+  rentalInfo?: ClubVenueRentalInfo;
+  createdAt?: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+/** 獨立場地清單主檔（data/club-venues.json） */
+export interface ClubVenuesDoc {
+  defaultVenueId?: string;
+  venues: ClubVenueRecord[];
+  updatedAt: string;
+  updatedBy?: string;
+}
+
+/** 公開／編譯後場地視圖（型別層強制零 rentalInfo 與幹部個資） */
+export interface ClubCompiledVenueView {
+  venueId: string;
+  name: string;
+  venueType: ClubVenueType;
+  address?: string;
+  roomInfo?: string;
+  mapUrl?: string;
+  transportHint?: string;
+  capacity?: number;
+  equipment?: string;
+  onlineMeetingUrl?: string;
 }
 
 export interface ClubRoleDictRecord {
@@ -142,7 +188,6 @@ export interface ClubAgendaTemplateRecord {
 
 export interface ClubMeetingConfigDoc {
   scheduleRule: ClubScheduleRule;
-  venues: ClubVenueRecord[];
   rolesDict: ClubRoleDictRecord[];
   sectionDefs: ClubSectionDefRecord[];
   pathways: ClubPathwayRecord[];
@@ -329,12 +374,7 @@ export interface ClubCompiledMeetingView {
   theme: string;
   wordOfTheDay?: string;
   signupUrl?: string;
-  venue: {
-    name: string;
-    address?: string;
-    transportHint?: string;
-    onlineMeetingUrl?: string;
-  } | null;
+  venue: ClubCompiledVenueView | null;
   rolesSummary: Array<{ code: string; roleName: string; displayName: string }>;
   timerQuickRef: Array<{ person: string; label: string; timing: string; kind: 'speech' | 'eval' }>;
   timeline: ClubCompiledTimelineItem[];

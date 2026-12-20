@@ -15,9 +15,10 @@ import type {
   ClubOfficersDoc,
   ClubPublicMeetingsView,
   ClubSettingsDoc,
+  ClubVenuesDoc,
 } from '../types';
 import { clubCompileMeetingView } from '../utils/agenda-utils';
-import { clubBuildDefaultMeetingConfigDoc } from '../utils/meeting-defaults';
+import { clubBuildDefaultMeetingConfigDoc, clubBuildDefaultVenuesDoc } from '../utils/meeting-defaults';
 
 /** 重建公開例會投影視圖（public/club-public-meetings.json） */
 export function clubRebuildMeetingProjections(ctx: CoreRequestContext): void {
@@ -62,8 +63,16 @@ export function clubRebuildMeetingProjections(ctx: CoreRequestContext): void {
     CLUB_FILES.OFFICERS
   );
 
+  const venuesRes = baseReadJson<ClubVenuesDoc>(
+    CORE_DEFAULTS.ORG_NAMESPACE,
+    ctx.sitePath,
+    'data',
+    CLUB_FILES.VENUES
+  );
+
   const settings = settingsRes.ok && settingsRes.data ? settingsRes.data : clubBuildDefaultSettingsDoc();
   const config = configRes.ok && configRes.data ? configRes.data : clubBuildDefaultMeetingConfigDoc();
+  const venuesDoc = venuesRes.ok && venuesRes.data ? venuesRes.data : clubBuildDefaultVenuesDoc();
   const membersDoc: ClubMembersDoc =
     membersRes.ok && membersRes.data ? membersRes.data : { periods: [], members: [], updatedAt: nowIso };
   const officersDoc: ClubOfficersDoc =
@@ -94,7 +103,16 @@ export function clubRebuildMeetingProjections(ctx: CoreRequestContext): void {
       if (!rec || (rec.status !== 'PUBLISHED' && rec.status !== 'COMPLETED')) {
         return null;
       }
-      return clubCompileMeetingView(rec, config, settings, membersDoc, officersDoc, 'public', settings.defaultLang);
+      return clubCompileMeetingView(
+        rec,
+        config,
+        venuesDoc,
+        settings,
+        membersDoc,
+        officersDoc,
+        'public',
+        settings.defaultLang
+      );
     })
     .filter((v): v is NonNullable<typeof v> => v !== null)
     .sort((a, b) => b.date.localeCompare(a.date));

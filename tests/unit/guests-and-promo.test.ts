@@ -156,25 +156,22 @@ function setupPromoSandbox(customHooks?: Parameters<typeof createApp>[0]) {
   expect(upPhotoB.ok).toBe(true);
   const photoIdB = (upPhotoB.data as { photo: { photoId: string } }).photo.photoId;
 
-  // 設定含 memberOnly Zoom 連結之場地
-  const updCfg = app.dispatch({
-    action: 'club.meetingConfig.update',
+  // 設定含 memberOnly Zoom 連結之獨立場地
+  const updVenue = app.dispatch({
+    action: 'club.venue.upsert',
     auth: vpeAuth,
     payload: {
-      patch: {
-        venues: [
-          {
-            venueId: 'venue-hybrid',
-            name: '台北混合場地',
-            address: '台北市信義區 100 號',
-            onlineMeetingUrl: 'https://zoom.us/j/999888777',
-            onlineUrlMemberOnly: true,
-          },
-        ],
+      venue: {
+        venueId: 'venue-hybrid',
+        name: '台北混合場地',
+        venueType: 'HYBRID',
+        address: '台北市信義區 100 號',
+        onlineMeetingUrl: 'https://zoom.us/j/999888777',
+        onlineUrlMemberOnly: true,
       },
     },
   });
-  expect(updCfg.ok).toBe(true);
+  expect(updVenue.ok).toBe(true);
 
   // 建立並發佈一場例會（含 2 位講者：Sunny 公開照、Quiet 不公開照）
   const created = app.dispatch({

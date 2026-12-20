@@ -14,7 +14,9 @@ import {
   type CoreRequestContext,
 } from 'gas-core';
 import { CLUB_FILES, clubBuildDefaultSettingsDoc } from '../config';
-import type { ClubMembersDoc, ClubOfficersDoc, ClubSettingsDoc } from '../types';
+import type { ClubMembersDoc, ClubOfficersDoc, ClubSettingsDoc, ClubVenuesDoc } from '../types';
+import { clubCompileVenueView } from '../utils/agenda-utils';
+import { clubBuildDefaultVenuesDoc } from '../utils/meeting-defaults';
 import {
   clubBuildMemberDirectoryView,
   clubBuildPublicInfoView,
@@ -61,13 +63,32 @@ export function clubRebuildProjections(ctx: CoreRequestContext): void {
     CLUB_FILES.OFFICERS
   );
 
+  const venuesRes = baseReadJson<ClubVenuesDoc>(
+    CORE_DEFAULTS.ORG_NAMESPACE,
+    ctx.sitePath,
+    'data',
+    CLUB_FILES.VENUES
+  );
+
   const settings = settingsRes.ok && settingsRes.data ? settingsRes.data : clubBuildDefaultSettingsDoc();
   const membersDoc: ClubMembersDoc =
     membersRes.ok && membersRes.data ? membersRes.data : { periods: [], members: [], updatedAt: nowIso };
   const officersDoc: ClubOfficersDoc =
     officersRes.ok && officersRes.data ? officersRes.data : { terms: [], updatedAt: nowIso };
+  const venuesDoc: ClubVenuesDoc =
+    venuesRes.ok && venuesRes.data ? venuesRes.data : clubBuildDefaultVenuesDoc();
 
-  const publicInfo = clubBuildPublicInfoView(settings, membersDoc, officersDoc, nowIso);
+  const defaultVenueRec =
+    (venuesDoc.defaultVenueId
+      ? (venuesDoc.venues || []).find((v) => v.venueId === venuesDoc.defaultVenueId && v.status !== 'ARCHIVED')
+      : undefined) ||
+    (venuesDoc.venues || []).find((v) => v.status !== 'ARCHIVED') ||
+    null;
+
+  const publicInfo = {
+    ...clubBuildPublicInfoView(settings, membersDoc, officersDoc, nowIso),
+    defaultVenue: defaultVenueRec ? clubCompileVenueView(defaultVenueRec, 'public', settings.defaultLang) : null,
+  };
   const publicMembers = clubBuildPublicMembersView(membersDoc, nowIso);
   const memberDirectory = clubBuildMemberDirectoryView(membersDoc, officersDoc, nowIso);
 

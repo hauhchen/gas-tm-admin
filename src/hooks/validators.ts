@@ -13,6 +13,7 @@ import type {
   ClubMembersDoc,
   ClubOfficersDoc,
   ClubSettingsDoc,
+  ClubVenuesDoc,
 } from '../types';
 import { clubValidateMeetingAgendaItems } from '../utils/agenda-utils';
 import { clubParseMembershipPeriodId, clubParseOfficerTermId } from '../utils/member-utils';
@@ -283,9 +284,58 @@ export function clubValidateMeetingConfigDoc(doc: ClubMeetingConfigDoc): void {
     }
     tplIds.add(id);
   }
-  for (const v of doc.venues || []) {
+}
+
+const SAFE_VENUE_ID_RE = /^[A-Za-z0-9._-]{1,24}$/;
+
+/** 驗證獨立場地清單主檔（venueId 唯一與安全字元、https 連結與預設場地不可為 ARCHIVED） */
+export function clubValidateVenuesDoc(doc: ClubVenuesDoc): void {
+  if (!doc || !Array.isArray(doc.venues)) {
+    throw new GasAppError(CLUB_ERRORS.ERR_CLUB_INVALID_PAYLOAD, '場地清單主檔結構無效');
+  }
+  const byId: Record<string, (typeof doc.venues)[number]> = {};
+  const seenUpper = new Set<string>();
+  for (const v of doc.venues) {
+    const id = String(v.venueId || '').trim();
+    const idUpper = id.toUpperCase();
+    if (!id || !SAFE_VENUE_ID_RE.test(id) || seenUpper.has(idUpper)) {
+      throw new GasAppError(CLUB_ERRORS.ERR_CLUB_INVALID_PAYLOAD, `重複或無效之場地代碼 (${id})`);
+    }
+    seenUpper.add(idUpper);
+    if (!String(v.name || '').trim()) {
+      throw new GasAppError(CLUB_ERRORS.ERR_CLUB_INVALID_PAYLOAD, `場地 (${id}) 名稱為必填`);
+    }
+    if (v.venueType !== 'PHYSICAL' && v.venueType !== 'ONLINE' && v.venueType !== 'HYBRID') {
+      throw new GasAppError(CLUB_ERRORS.ERR_CLUB_INVALID_PAYLOAD, `無效之場地類型 (${String(v.venueType)})`);
+    }
+    if (v.status !== 'ACTIVE' && v.status !== 'BACKUP' && v.status !== 'ARCHIVED') {
+      throw new GasAppError(CLUB_ERRORS.ERR_CLUB_INVALID_PAYLOAD, `無效之場地狀態 (${String(v.status)})`);
+    }
+    if (v.capacity !== undefined && (!Number.isInteger(v.capacity) || v.capacity <= 0 || v.capacity > 5000)) {
+      throw new GasAppError(CLUB_ERRORS.ERR_CLUB_INVALID_PAYLOAD, `場地容納人數須為 1~5000 整數`);
+    }
+    if (v.mapUrl) {
+      clubAssertSafeHttpsUrl(v.mapUrl, '場地地圖連結');
+    }
     if (v.onlineMeetingUrl) {
       clubAssertSafeHttpsUrl(v.onlineMeetingUrl, '線上會議連結');
+    }
+    if (v.rentalInfo?.bookingUrl) {
+      clubAssertSafeHttpsUrl(v.rentalInfo.bookingUrl, '場地訂場連結');
+    }
+    byId[id] = v;
+  }
+
+  if (doc.defaultVenueId) {
+    const def = byId[doc.defaultVenueId];
+    if (!def) {
+      throw new GasAppError(CLUB_ERRORS.ERR_CLUB_NOT_FOUND, `預設場地不存在 (${doc.defaultVenueId})`);
+    }
+    if (def.status === 'ARCHIVED') {
+      throw new GasAppError(
+        CLUB_ERRORS.ERR_CLUB_INVALID_PAYLOAD,
+        `已停用 (ARCHIVED) 場地 (${doc.defaultVenueId}) 不可作為常駐預設場地，請先切換預設場地`
+      );
     }
   }
 }

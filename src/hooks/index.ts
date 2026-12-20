@@ -23,6 +23,7 @@ import type {
   ClubOfficerRoleCode,
   ClubOfficersDoc,
   ClubSettingsDoc,
+  ClubVenuesDoc,
 } from '../types';
 import { clubFindCurrentOfficerTerm } from '../utils/rbac-utils';
 import { clubRebuildMeetingProjections } from './meeting-projections';
@@ -33,12 +34,14 @@ import {
   clubValidateMembersDoc,
   clubValidateOfficersDoc,
   clubValidateSettingsDoc,
+  clubValidateVenuesDoc,
 } from './validators';
 
 const WATCHED_PROJECTION_PATHS: ReadonlyArray<string> = Object.freeze([
   `data/${CLUB_FILES.SETTINGS}`,
   `data/${CLUB_FILES.MEMBERS}`,
   `data/${CLUB_FILES.OFFICERS}`,
+  `data/${CLUB_FILES.VENUES}`,
 ]);
 
 interface CachedRoleSnapshot {
@@ -101,6 +104,8 @@ export const clubHooks: CoreLifecycleHooks = {
       clubValidateMembersDoc(ctx, payload as ClubMembersDoc);
     } else if (targetPath === `data/${CLUB_FILES.OFFICERS}`) {
       clubValidateOfficersDoc(ctx, payload as ClubOfficersDoc);
+    } else if (targetPath === `data/${CLUB_FILES.VENUES}`) {
+      clubValidateVenuesDoc(payload as ClubVenuesDoc);
     } else if (targetPath === `data/${CLUB_FILES.MEETING_CONFIG}`) {
       clubValidateMeetingConfigDoc(payload as ClubMeetingConfigDoc);
     } else if (/^data\/club-meetings-\d{4}\.json$/.test(targetPath)) {

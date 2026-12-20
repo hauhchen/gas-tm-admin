@@ -158,4 +158,10 @@
   1. `CLUB_AGENDA_BLOCK_STRATEGIES`：依區塊 `kind` 註冊專屬驗證與格式化（避免 `if/else` 硬編碼特別活動）。
   2. `CLUB_ARTIFACT_RENDERERS`：可抽換成品渲染器（`markdown` / `agenda-a4-html` / `poster-4x5-html` / `social-copy`，支援 `agendaLayouts` / `posterLayouts` 版型參數）。
   3. `CLUB_SOCIAL_PUBLISHERS`：可插拔社群發佈策略（`webhook` / `line` / `facebook`）。
+
+### 7.6 獨立租用場地清單治理（`data/club-venues.json`）
+- **獨立主檔與狀態生命週期**：場地清單獨立存於 `data/club-venues.json`（`ClubVenuesDoc`），與 `club-meeting-config.json` 完全解耦。禁止硬刪除既有場地，改以 `status: 'ACTIVE' | 'BACKUP' | 'ARCHIVED'` 管理（停用後歷史例會仍可完整顯示原地點；現任常駐預設場地 `defaultVenueId` 不可直接設為 `ARCHIVED`）。
+- **分權維護**：所有當屆幹部（`EDITOR` 以上，含 SAA／VPE／VPM／VPPR／秘書／財務等）皆可透過 `club.venue.upsert` 新增或更新場地清單；**切換常駐預設場地（`club.venue.setDefault`）限 VPE（`agenda.write`）、會長或系統 `OWNER`**。
+- **租借內部資訊隱私隔離**：`rentalInfo`（租金參考、場地聯絡窗口、訂場連結與開門注意事項）與 `createdBy`/`updatedBy` **僅幹部（`EDITOR` 以上）可見**；一般會員呼叫 `club.venue.list`、以及 `public/club-public-info.json`（`defaultVenue`）、`public/club-public-meetings.json` 與所有渲染海報／議程成品一律自動剝離 `rentalInfo`。
+- **安全連結檢核**：所有非空 `mapUrl`、`onlineMeetingUrl` 與 `rentalInfo.bookingUrl` 強制限定 `https://`。
 - **同步強型別領域鉤子（`ClubMeetingHooks`）**：提供 `onBeforeAgendaValidate`、`onMeetingStatusChanged`、`onAfterPostNotesSaved`、`onBeforeSocialPublish` 四個零侵入擴充點。

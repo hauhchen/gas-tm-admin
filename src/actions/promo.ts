@@ -41,6 +41,7 @@ import {
   clubLoadMeetingConfig,
   clubLoadMeetingsYear,
   clubLoadSocialChannels,
+  clubLoadVenues,
 } from './meeting-helpers';
 
 function resolveMeetingMediaFolder(sitePath: string, meetingId: string): GoogleAppsScript.Drive.Folder {
@@ -240,6 +241,7 @@ export function clubCreatePromoActions(
         const compiled = clubCompileMeetingView(
           meeting,
           clubLoadMeetingConfig(ctx).data,
+          clubLoadVenues(ctx).data,
           clubLoadSettings(ctx).data,
           clubLoadMembers(ctx).data,
           clubLoadOfficers(ctx).data,

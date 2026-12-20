@@ -193,3 +193,23 @@
 - **最低角色**：`EDITOR`（`isWriteAction: true`，需 `media.write` ＋ 2FA；正式發佈必帶 `idempotencyKey`）
 - **輸入 Payload**：`{ meetingId: string, channelType: 'line' | 'facebook' | 'webhook', channelId: string, text: string, imagePhotoId?: string, dryRun?: boolean }`
 - **說明**：`dryRun: true` 回傳發送預覽負載；正式發佈由可插拔 Strategy 發佈器呼叫外部社群 API，記錄結果於 `promotion.publishLogs[]` 與 WAL 稽核。
+
+---
+
+## 10. Phase 2+ — 租用場地清單管理（Venues，`data/club-venues.json`）
+
+### `club.venue.list`
+- **最低角色**：`MEMBER`（`isWriteAction: false`）
+- **輸入 Payload**：`{ status?: 'ACTIVE' | 'BACKUP' | 'ARCHIVED', includeArchived?: boolean }`
+- **回傳**：`{ venues: ClubVenueRecord[], defaultVenueId: string | null, total: number, lastUpdated: string | null }`
+- **隱私守衛**：一般 `MEMBER` 查詢時自動剝離 `rentalInfo` 與 `createdBy`/`updatedBy`；幹部（`EDITOR` 以上）可檢視完整租借窗口與備註。
+
+### `club.venue.upsert`
+- **最低角色**：`EDITOR`（`isWriteAction: true` ＋ 2FA；所有當屆幹部皆可維護）
+- **輸入 Payload**：`{ venue: Partial<ClubVenueRecord> & { name: string }, expectedLastUpdated?: string | null }`
+- **防呆**：自動生成 `LOC-01` 流水號（或驗證自訂 `venueId` 字元集）；驗證 `mapUrl` / `onlineMeetingUrl` / `rentalInfo.bookingUrl` 為 `https://`；禁止直接停用（`ARCHIVED`）現任 `defaultVenueId`；寫入成功自動重建 `public/club-public-info.json` 與 `public/club-public-meetings.json`。
+
+### `club.venue.setDefault`
+- **最低角色**：`EDITOR`（`isWriteAction: true`，需 `agenda.write` ＋ 2FA；限 VPE／會長／OWNER）
+- **輸入 Payload**：`{ venueId: string, expectedLastUpdated?: string | null }`
+- **防呆**：目標場地須存在且狀態不得為 `ARCHIVED`；切換後自動更新公開投影之常駐場地。

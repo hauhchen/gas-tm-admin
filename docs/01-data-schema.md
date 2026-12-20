@@ -201,17 +201,49 @@ export interface ClubScheduleRule {
   weekday: 0 | 1 | 2 | 3 | 4 | 5 | 6; // 例：3 = 星期三
   defaultStartTime: string;           // 例：'19:00'
   defaultDurationMinutes: number;     // 例：120（2 小時）
-  defaultVenueId?: string;
+}
+
+export type ClubVenueType = 'PHYSICAL' | 'ONLINE' | 'HYBRID';
+
+export type ClubVenueStatus = 'ACTIVE' | 'BACKUP' | 'ARCHIVED';
+
+/** 租用場地內部資訊（僅幹部可見，嚴禁外洩至一般會員、海報或 public/ 公開視圖） */
+export interface ClubVenueRentalInfo {
+  feeSummary?: string;                // 租金參考（例：'$2,400 / 2.5 小時'）
+  contactName?: string;               // 場地聯絡窗口
+  contactInfo?: string;               // 電話／LINE／Email（內部聯絡資訊）
+  bookingUrl?: string;                // 線上訂場連結（強制 https://）
+  accessNotes?: string;               // 領鑰匙／投影轉接頭／垃圾清運注意事項
 }
 
 export interface ClubVenueRecord {
-  venueId: string;                    // 如 LOC-01
+  venueId: string;                    // 如 LOC-01（僅允許英數字與 ._-）
   name: string;
   'name--en'?: string;
+  venueType: ClubVenueType;           // 實體／線上／混合
+  status: ClubVenueStatus;            // ACTIVE=常駐可選 / BACKUP=備用可選 / ARCHIVED=停用保留歷史
   address?: string;
-  transportHint?: string;
-  onlineMeetingUrl?: string;          // 線上連結（可設 memberOnly 避免外洩至公開頁）
+  'address--en'?: string;
+  roomInfo?: string;                  // 樓層／教室名稱（例：3F 302 室）
+  mapUrl?: string;                    // Google Maps 連結（強制 https://）
+  transportHint?: string;             // 捷運／停車指示
+  capacity?: number;                  // 建議容納人數
+  equipment?: string;                 // 設備摘要（投影機／無線麥克風等）
+  onlineMeetingUrl?: string;          // 線上連結（強制 https://，可設 memberOnly）
   onlineUrlMemberOnly: boolean;
+  rentalInfo?: ClubVenueRentalInfo;   // 僅幹部可見之租借內部資訊
+  createdAt?: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+/** 獨立場地主檔（data/club-venues.json，與議程範本完全解耦） */
+export interface ClubVenuesDoc {
+  defaultVenueId?: string;            // 常駐預設場地（僅 VPE / 會長 / OWNER 可切換）
+  venues: ClubVenueRecord[];
+  updatedAt: string;
+  updatedBy?: string;
 }
 
 export interface ClubRoleDictRecord {
@@ -307,7 +339,6 @@ export interface ClubAgendaTemplateRecord {
 
 export interface ClubMeetingConfigDoc {
   scheduleRule: ClubScheduleRule;
-  venues: ClubVenueRecord[];
   rolesDict: ClubRoleDictRecord[];
   sectionDefs: ClubSectionDefRecord[]; // 第 1 層：可重用子議程積木清單
   pathways: ClubPathwayRecord[];

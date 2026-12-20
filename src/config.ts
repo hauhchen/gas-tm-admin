@@ -15,6 +15,7 @@ export const CLUB_FILES = Object.freeze({
   SETTINGS: 'club-settings.json',
   MEMBERS: 'club-members.json',
   OFFICERS: 'club-officers.json',
+  VENUES: 'club-venues.json',
   MEETING_CONFIG: 'club-meeting-config.json',
   MEETINGS_INDEX: 'club-meetings-index.json',
   SOCIAL_CHANNELS: 'club-social-channels.enc.json',

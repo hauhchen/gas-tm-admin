@@ -6,6 +6,7 @@
  */
 
 import type { CoreAccountStatus } from 'gas-core';
+import type { ClubCompiledVenueView } from './types-meetings';
 
 export type ClubMembershipStatus = 'ACTIVE' | 'INACTIVE';
 
@@ -152,6 +153,7 @@ export interface ClubPublicInfoView {
   district?: string;
   currentTermLabel?: string;
   currentOfficers: ClubPublicOfficerView[];
+  defaultVenue?: ClubCompiledVenueView | null;
   projectedAt: string;
 }
 

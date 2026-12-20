@@ -27,7 +27,9 @@ export function clubRenderAgendaMarkdown(view: ClubCompiledMeetingView): string 
   lines.push(`# ${view.clubName} ${view.meetingNo || ''} — ${view.theme}${tagText}`.trim());
   lines.push(`- 日期時間：${view.date} ${view.startTime} ~ ${view.endTime}（共 ${view.totalMinutes} 分鐘）`);
   if (view.venue) {
-    lines.push(`- 地點：${view.venue.name}${view.venue.address ? `（${view.venue.address}）` : ''}`);
+    const room = view.venue.roomInfo ? ` ${view.venue.roomInfo}` : '';
+    const addr = view.venue.address ? `（${view.venue.address}）` : '';
+    lines.push(`- 地點：${view.venue.name}${room}${addr}${view.venue.mapUrl ? ` [地圖](${view.venue.mapUrl})` : ''}`);
   }
   if (view.wordOfTheDay) {
     lines.push(`- 每日一字 (WOTD)：${view.wordOfTheDay}`);
@@ -134,7 +136,11 @@ export function clubRenderSocialCopy(view: ClubCompiledMeetingView): string {
   lines.push(`${badge} ${view.clubName} ${view.meetingNo || ''} — ${view.theme}`.trim());
   lines.push(`📅 ${view.date} ${view.startTime} ~ ${view.endTime}`);
   if (view.venue) {
-    lines.push(`📍 ${view.venue.name}${view.venue.address ? `（${view.venue.address}）` : ''}`);
+    const room = view.venue.roomInfo ? ` ${view.venue.roomInfo}` : '';
+    lines.push(`📍 ${view.venue.name}${room}${view.venue.address ? `（${view.venue.address}）` : ''}`);
+    if (view.venue.mapUrl) {
+      lines.push(`🗺️ 地圖：${view.venue.mapUrl}`);
+    }
   }
   const speakers = view.timeline.filter((i) => i.kind === 'prepared-speech');
   if (speakers.length > 0) {

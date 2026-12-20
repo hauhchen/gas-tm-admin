@@ -18,12 +18,12 @@
 - [x] Phase 1 完成並提交（`7edf0dd`）：分會敏感設定、會員名冊、4/10 月會籍確認結算、7 月幹部強制預檢交接、個人自助設定與 Drive 照片（17 Actions / 10 測試通過）
 - [x] 完成 Phase 2 需求對答與規格文件撰寫（`docs/01~04`）
 - [x] 完成 Phase 2 後端實作、驗收測試與提交（`beb4b58`，全倉 31 Actions / 19 測試通過且 `npm run check` 綠燈）
-- [x] 完成 Phase 2 `/gas-code-review` 語意審查（0 P0 / 5 P1 / 3 P2 / 1 Nit）
-- [x] 修補全部 Phase 2 Code Review 審查項（5 P1 + 3 P2 + 1 Nit）並補齊回歸測試（6 測試檔 / 21 項全綠、`npm run check` 通過）
+- [x] 完成 Phase 2 `/gas-code-review` 語意審查並修補全部 9 項（整合至 `d675b0f`）
+- [x] 完成獨立租用場地清單模組（`data/club-venues.json`、`club.venue.list/upsert/setDefault`、`rentalInfo` 幹部限定隱私隔離與 `AC-VENUE-01~03`；全倉 34 Actions / 7 測試檔 24 項全綠）
 - [ ] Phase 3：`admin-web/` 前端介面整合（接上 Phase 1 + Phase 2 真實 API）
 
 ---
 
 ## 3. 待決事項與交接備註（Handoff Notes）
-- Phase 2 Code Review 全數 9 項修補與回歸測試已完成並驗證綠燈，目前保留於工作區等待提交。
-- 下一步可建立修補提交點，接著進入 Phase 3（`admin-web/` 前端整合）。
+- 獨立場地管理模組（`data/club-venues.json`）已實作並通過 `npm run check`（24/24 測試與 GAS 打包全綠），目前保留於工作區等待提交。
+- 下一步可建立提交點，再規劃其他模組或進入 Phase 3（`admin-web/` 前端整合）。

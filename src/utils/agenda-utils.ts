@@ -12,6 +12,7 @@ import type {
   ClubAgendaItemRecord,
   ClubCompiledMeetingView,
   ClubCompiledTimelineItem,
+  ClubCompiledVenueView,
   ClubMeetingConfigDoc,
   ClubMeetingRecord,
   ClubMeetingRoleCode,
@@ -20,6 +21,8 @@ import type {
   ClubOfficerRoleCode,
   ClubOfficersDoc,
   ClubSettingsDoc,
+  ClubVenueRecord,
+  ClubVenuesDoc,
   ClubViewAudience,
 } from '../types';
 import { clubResolvePublicDisplayName } from './member-utils';
@@ -130,6 +133,30 @@ export function clubValidateMeetingAgendaItems(
   }
 }
 
+/** 單一場地受眾編譯純函式（嚴格剝離 rentalInfo 與幹部個資，並依 onlineUrlMemberOnly 過濾公開線上連結） */
+export function clubCompileVenueView(
+  venueRec: ClubVenueRecord,
+  audience: ClubViewAudience,
+  lang: 'zh-TW' | 'en' = 'zh-TW'
+): ClubCompiledVenueView {
+  const localizedName = lang === 'en' && venueRec['name--en'] ? venueRec['name--en'] : venueRec.name;
+  const localizedAddr = lang === 'en' && venueRec['address--en'] ? venueRec['address--en'] : venueRec.address;
+  return {
+    venueId: venueRec.venueId,
+    name: localizedName,
+    venueType: venueRec.venueType || 'PHYSICAL',
+    ...(localizedAddr ? { address: localizedAddr } : {}),
+    ...(venueRec.roomInfo ? { roomInfo: venueRec.roomInfo } : {}),
+    ...(venueRec.mapUrl ? { mapUrl: venueRec.mapUrl } : {}),
+    ...(venueRec.transportHint ? { transportHint: venueRec.transportHint } : {}),
+    ...(typeof venueRec.capacity === 'number' && venueRec.capacity > 0 ? { capacity: venueRec.capacity } : {}),
+    ...(venueRec.equipment ? { equipment: venueRec.equipment } : {}),
+    ...(venueRec.onlineMeetingUrl && (audience !== 'public' || !venueRec.onlineUrlMemberOnly)
+      ? { onlineMeetingUrl: venueRec.onlineMeetingUrl }
+      : {}),
+  };
+}
+
 /**
  * 單一純函式 4 步議程編譯管線（Resolve Assignees -> Compute Timeline -> Privacy Filter -> Enrich Metadata）
  * 所有畫面預覽、Markdown、A4 HTML、4:5 海報與社群貼文皆消費此統一輸出
@@ -137,6 +164,7 @@ export function clubValidateMeetingAgendaItems(
 export function clubCompileMeetingView(
   meeting: ClubMeetingRecord,
   config: ClubMeetingConfigDoc,
+  venuesDoc: ClubVenuesDoc,
   settings: ClubSettingsDoc,
   membersDoc: ClubMembersDoc,
   officersDoc: ClubOfficersDoc,
@@ -270,18 +298,14 @@ export function clubCompileMeetingView(
     });
   }
 
-  // Step 4: 場地、角色總覽、分會自訂獎項與版型富化
-  const venueRec = meeting.venueId ? (config.venues || []).find((v) => v.venueId === meeting.venueId) : config.venues[0];
-  const venue = venueRec
-    ? {
-        name: lang === 'en' && venueRec['name--en'] ? venueRec['name--en'] : venueRec.name,
-        ...(venueRec.address ? { address: venueRec.address } : {}),
-        ...(venueRec.transportHint ? { transportHint: venueRec.transportHint } : {}),
-        ...(venueRec.onlineMeetingUrl && (audience !== 'public' || !venueRec.onlineUrlMemberOnly)
-          ? { onlineMeetingUrl: venueRec.onlineMeetingUrl }
-          : {}),
-      }
-    : null;
+  // Step 4: 場地（允許歷史例會解析已停用 ARCHIVED 場地）、角色總覽、分會自訂獎項與版型富化
+  const allVenues = venuesDoc.venues || [];
+  const venueRec = meeting.venueId
+    ? allVenues.find((v) => v.venueId === meeting.venueId)
+    : (venuesDoc.defaultVenueId ? allVenues.find((v) => v.venueId === venuesDoc.defaultVenueId) : undefined) ||
+      allVenues.find((v) => v.status !== 'ARCHIVED') ||
+      allVenues[0];
+  const venue = venueRec ? clubCompileVenueView(venueRec, audience, lang) : null;
 
   const rolesSummary = (config.rolesDict || [])
     .filter((r) => r.scope === 'global')

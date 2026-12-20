@@ -30,11 +30,13 @@ import { clubAssertAnyScope, clubLoadMembers, clubLoadOfficers, clubLoadSettings
 import {
   clubAppendAgendaProxyAuditIfNeeded,
   clubAssertAgendaWriteOrProxy,
+  clubAssertAssignableVenueId,
   clubAssertValidYear,
   clubFindMeetingYearById,
   clubLoadMeetingConfig,
   clubLoadMeetingsIndex,
   clubLoadMeetingsYear,
+  clubLoadVenues,
   clubRedactMeetingForMember,
   clubUpsertMeetingIndexEntry,
 } from './meeting-helpers';
@@ -98,6 +100,7 @@ export function clubCreateMeetingActions(
         const compiled = clubCompileMeetingView(
           meeting,
           clubLoadMeetingConfig(ctx).data,
+          clubLoadVenues(ctx).data,
           clubLoadSettings(ctx).data,
           clubLoadMembers(ctx).data,
           clubLoadOfficers(ctx).data,
@@ -152,6 +155,12 @@ export function clubCreateMeetingActions(
         const actor = ctx.identity ? ctx.identity.email : 'vpe';
         const nowIso = new Date().toISOString();
 
+        const requestedVenueId = payload.venueId ? String(payload.venueId).trim() : '';
+        if (requestedVenueId) {
+          clubAssertAssignableVenueId(ctx, requestedVenueId);
+        }
+        const resolvedVenueId = requestedVenueId || clubLoadVenues(ctx).data.defaultVenueId || '';
+
         const newMeeting: ClubMeetingRecord = {
           meetingId,
           ...(meetingNo ? { meetingNo } : {}),
@@ -162,11 +171,7 @@ export function clubCreateMeetingActions(
           status: 'DRAFT',
           date,
           startTime: String(payload.startTime || config.scheduleRule.defaultStartTime).trim(),
-          ...(payload.venueId
-            ? { venueId: String(payload.venueId).trim() }
-            : config.scheduleRule.defaultVenueId
-              ? { venueId: config.scheduleRule.defaultVenueId }
-              : {}),
+          ...(resolvedVenueId ? { venueId: resolvedVenueId } : {}),
           roles: {},
           theme,
           ...(payload['theme--en'] ? { 'theme--en': String(payload['theme--en']).trim() } : {}),
@@ -233,6 +238,9 @@ export function clubCreateMeetingActions(
         }
 
         const patch = (payload.patch || {}) as Partial<ClubMeetingRecord>;
+        if (patch.venueId !== undefined && String(patch.venueId).trim()) {
+          clubAssertAssignableVenueId(ctx, String(patch.venueId).trim(), prev.venueId);
+        }
         const cleanSignupUrl =
           patch.signupUrl !== undefined
             ? String(patch.signupUrl).trim()

@@ -29,8 +29,9 @@ import type {
   ClubMeetingsIndexDoc,
   ClubMeetingsYearDoc,
   ClubSocialChannelsDoc,
+  ClubVenuesDoc,
 } from '../types';
-import { clubBuildDefaultMeetingConfigDoc } from '../utils/meeting-defaults';
+import { clubBuildDefaultMeetingConfigDoc, clubBuildDefaultVenuesDoc } from '../utils/meeting-defaults';
 import { clubResolveCallerAccess } from './helpers';
 
 export interface ClubAgendaProxyCheckResult {
@@ -106,6 +107,41 @@ export function clubAppendAgendaProxyAuditIfNeeded(
     resourceKey,
     proxyReason: proxyCheck.proxyReason,
   });
+}
+
+export function clubLoadVenues(ctx: CoreRequestContext): {
+  data: ClubVenuesDoc;
+  lastUpdated: string | null;
+} {
+  const res = baseReadJson<ClubVenuesDoc>(
+    CORE_DEFAULTS.ORG_NAMESPACE,
+    ctx.sitePath,
+    'data',
+    CLUB_FILES.VENUES
+  );
+  if (res.ok && res.data && Array.isArray(res.data.venues)) {
+    return { data: res.data, lastUpdated: res.lastUpdated };
+  }
+  return { data: clubBuildDefaultVenuesDoc(), lastUpdated: null };
+}
+
+/** 驗證例會可指派之場地存在且非 ARCHIVED（允許歷史例會保留原本已綁定的 currentVenueId） */
+export function clubAssertAssignableVenueId(
+  ctx: CoreRequestContext,
+  venueId: string,
+  currentVenueId?: string
+): void {
+  const venues = clubLoadVenues(ctx).data.venues;
+  const hit = venues.find((v) => v.venueId === venueId);
+  if (!hit) {
+    throw new GasAppError(CLUB_ERRORS.ERR_CLUB_NOT_FOUND, `找不到指定場地 (${venueId})`);
+  }
+  if (hit.status === 'ARCHIVED' && venueId !== currentVenueId) {
+    throw new GasAppError(
+      CLUB_ERRORS.ERR_CLUB_INVALID_PAYLOAD,
+      `已停用 (ARCHIVED) 場地 (${venueId}) 不可指派給新例會或切換使用`
+    );
+  }
 }
 
 export function clubLoadMeetingConfig(ctx: CoreRequestContext): {
